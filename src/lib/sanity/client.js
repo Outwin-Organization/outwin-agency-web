@@ -6,7 +6,7 @@
  */
 
 import { createClient } from '@sanity/client';
-import createImageUrlBuilder from '@sanity/image-url';
+import { createImageUrlBuilder } from '@sanity/image-url';
 
 // ===== Configuration =====
 const sanityConfig = {

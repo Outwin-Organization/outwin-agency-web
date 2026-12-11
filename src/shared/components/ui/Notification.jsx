@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import X from "lucide-react/dist/esm/icons/x.js";
-import CheckCircle from "lucide-react/dist/esm/icons/check-circle.js";
-import AlertCircle from "lucide-react/dist/esm/icons/alert-circle.js";
+import {AlertCircle, CheckCircle ,X} from "lucide-react";
 
 /**
  * Custom Notification Component

@@ -32,25 +32,44 @@
   background: #69d7da;
 }
 
-/* FullCalendar dark-theme overrides for the studio admin (.calendar-override) */
-.calendar-override .fc {
-  --fc-border-color: #3d4949;
-  --fc-page-bg-color: transparent;
-  --fc-neutral-bg-color: #042232;
-  --fc-list-event-hover-bg-color: #112d3d;
-  --fc-today-bg-color: rgba(105, 215, 218, 0.06);
-  --fc-now-indicator-color: #ffb4ab;
+/* FullCalendar v7 dark-theme overrides for the studio admin (.calendar-override).
+   v7 no longer emits generic .fc-* class names, so colors are set through the
+   Classic theme's CSS variables and structure through render-hook classes. */
+.calendar-override {
+  --fc-classic-border: #3d4949;
+  --fc-classic-background: transparent;
+  --fc-classic-faint: #042232;
+  --fc-classic-muted: #042232;
+  --fc-classic-strong: #1d3848;
+  --fc-classic-foreground: #cbe6fc;
+  --fc-classic-muted-foreground: #bcc9c9;
+  --fc-classic-faint-foreground: #bcc9c9;
+  --fc-classic-today: rgba(105, 215, 218, 0.06);
+  --fc-classic-now: #ffb4ab;
+  --fc-classic-highlight: rgba(105, 215, 218, 0.25);
+
+  --fc-classic-button: #1d3848;
+  --fc-classic-button-border: #3d4949;
+  --fc-classic-button-strong: #223c4d;
+  --fc-classic-button-strong-border: #3d4949;
+  --fc-classic-button-foreground: #cbe6fc;
+
+  --fc-classic-primary: #00d2b4;
+  --fc-classic-primary-foreground: #003738;
+  --fc-classic-event: transparent;
+  --fc-classic-event-contrast: inherit;
+
   color: #cbe6fc;
 }
 
-.calendar-override .fc .fc-toolbar-title {
+.calendar-override .studio-calendar-toolbar-title {
   font-family: var(--font-sans);
   font-size: 20px;
   font-weight: 600;
   color: #cbe6fc;
 }
 
-.calendar-override .fc .fc-button {
+.calendar-override .studio-calendar-button {
   background: #1d3848;
   border: 1px solid #3d4949;
   color: #cbe6fc;
@@ -58,109 +77,115 @@
   box-shadow: none;
 }
 
-.calendar-override .fc .fc-button:hover {
+.calendar-override .studio-calendar-button:hover {
   background: #223c4d;
 }
 
-.calendar-override .fc .fc-button-primary:not(:disabled).fc-button-active,
-.calendar-override .fc .fc-button-primary:not(:disabled):active {
+.calendar-override .studio-calendar-button.studio-calendar-button-active {
   background: #69d7da;
   border-color: #69d7da;
   color: #003738;
 }
 
-.calendar-override .fc .fc-col-header-cell {
+.calendar-override .studio-calendar-day-header {
   background: #001e2e;
 }
 
-.calendar-override .fc .fc-col-header-cell-cushion,
-.calendar-override .fc .fc-daygrid-day-number,
-.calendar-override .fc .fc-timegrid-slot-label-cushion,
-.calendar-override .fc .fc-list-day-text,
-.calendar-override .fc .fc-list-day-side-text {
+.calendar-override .studio-calendar-day-header-inner,
+.calendar-override .studio-calendar-day-number,
+.calendar-override .studio-calendar-slot-header {
   color: #bcc9c9;
+}
+
+/* Restore v6's bold day headers (Classic theme v7 defaults to normal). */
+.calendar-override .studio-calendar-day-header-inner {
+  font-weight: 600;
 }
 
 /* Available (empty) slots read as a subtle green wash across every view;
    booked/blocked events paint over it with their own opaque colors. */
-.calendar-override .fc .fc-timegrid-slot,
-.calendar-override .fc .fc-timegrid-col-frame,
-.calendar-override .fc .fc-daygrid-day-frame {
+.calendar-override .studio-calendar-day-cell,
+.calendar-override .studio-calendar-day-lane {
   background: var(--color-calendar-available-bg);
 }
 
-.calendar-override .fc .fc-daygrid-day.fc-day-today,
-.calendar-override .fc .fc-timegrid-col.fc-day-today {
+.calendar-override .studio-calendar-day-today {
   background: rgba(105, 215, 218, 0.06);
 }
 
-.calendar-override .fc .fc-scrollgrid,
-.calendar-override .fc table {
-  border-color: #3d4949;
-}
-
-.calendar-override .fc .fc-event {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  /* Required so fc-event-main fills the event harness */
+/* Make our custom eventContent fill the entire event cell. */
+.calendar-override .studio-calendar-event {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  padding: 0 !important;
+  /* Required so eventInner fills the event harness */
   display: flex;
   overflow: visible;
 }
 
-/* Make our custom eventContent fill the entire event cell */
-.calendar-override .fc .fc-event .fc-event-main {
+.calendar-override .studio-calendar-event-inner {
   display: flex;
   width: 100%;
   min-height: 100%;
   overflow: hidden;
 }
 
-.calendar-override .fc .fc-event .fc-event-main>div {
+.calendar-override .studio-calendar-event-inner>div {
   width: 100%;
   min-height: 100%;
 }
 
-/* Ensure timegrid events have enough height to show icons */
-.calendar-override .fc .fc-timegrid-event-harness .fc-event {
+/* Ensure timegrid events have enough height to show icons. */
+.calendar-override .studio-calendar-timed-event {
   min-height: 28px;
 }
 
-.calendar-override .fc-daygrid-event-dot {
-  border-color: #69d7da;
+/* v7 renders the colored dot outside eventContent; our custom month chip
+   already includes its own dot, so hide the built-in one like v6 did. */
+.calendar-override .studio-calendar-event-dot-hidden {
+  display: none !important;
 }
 
-/* 🚫 منع التفاعل وتغيير الماوس للأيام والشبكة القديمة */
-.fc-day-past {
+.calendar-override .studio-calendar-now-line {
+  border-color: #ffb4ab;
+}
+
+.calendar-override .studio-calendar-now-dot {
+  background: #ffb4ab;
+}
+
+/* 🚫 منع التفاعل وتغيير الماوس للأيام الماضية */
+.calendar-override .studio-calendar-day-past {
   cursor: not-allowed !important;
   background-color: rgba(255, 255, 255, 0.015) !important;
 }
 
-.fc-day-past .fc-daygrid-day-frame,
-.fc-day-past .fc-timegrid-slot {
+.calendar-override .studio-calendar-day-past * {
   pointer-events: none !important;
 }
 
 /* 🛑 منع التفاعل مع الكروت/الأحداث التي في الماضي */
-.fc-event-past {
+.calendar-override .studio-calendar-event-past {
   pointer-events: none !important;
   cursor: not-allowed !important;
   opacity: 0.6;
 }
 
 /* إلغاء الـ Hover على شبكة الساعات في الماضي */
-.fc-timegrid-slot-lane.fc-day-past:hover,
-.fc-daygrid-day.fc-day-past:hover {
+.calendar-override .studio-calendar-day-past:hover {
   background-color: transparent !important;
 }
 
 /* تنسيق خلايا Month View */
-.fc-daygrid-day-frame {
+.calendar-override .studio-calendar-month-cell {
   min-height: 95px !important;
 }
 
-.fc-daygrid-more-link {
-  color: #00D2B4 !important;
+.calendar-override .studio-calendar-more-link,
+.calendar-override .studio-calendar-more-link-inner {
+  color: #00d2b4 !important;
   font-weight: 700 !important;
   font-size: 11px !important;
 }

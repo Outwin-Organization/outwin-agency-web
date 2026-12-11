@@ -1,6 +1,6 @@
 "use client";
 
-import type { EventContentArg } from "@fullcalendar/core";
+import type { EventDisplayInfo } from "@fullcalendar/react";
 import { getCalendarColorConfig } from "@/lib/studio-admin/calendar-status-colors";
 
 function LockIcon({ size = 14, color = "currentColor" }: { size?: number; color?: string }) {
@@ -33,7 +33,7 @@ function CameraIcon({ size = 14, color = "currentColor" }: { size?: number; colo
   );
 }
 
-export function CalendarEventContent(eventInfo: EventContentArg) {
+export function CalendarEventContent(eventInfo: EventDisplayInfo) {
   const { extendedProps } = eventInfo.event;
   const color = getCalendarColorConfig(extendedProps);
   const isBlocked = color.key === "blocked";

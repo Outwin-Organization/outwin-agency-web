@@ -1,8 +1,12 @@
 "use client";
 
 import { useMemo, useState, useCallback } from "react";
-import type { DateClickArg } from "@fullcalendar/interaction";
-import type { EventClickArg, DatesSetArg, DateSelectArg } from "@fullcalendar/core";
+import type {
+  DateClickInfo,
+  DateSelectInfo,
+  DatesSetInfo,
+  EventClickInfo,
+} from "@fullcalendar/react";
 import { CalendarView } from "@/components/studio/calendar/CalendarView";
 import { BlockSlotDialog } from "@/components/studio/calendar/BlockSlotDialog";
 import { UnblockSlotDialog, type BlockedSlotInfo } from "@/components/studio/calendar/UnblockSlotDialog";
@@ -72,7 +76,7 @@ export default function CalendarPage() {
   );
 
   const handleDateClick = useCallback(
-    (info: DateClickArg) => {
+    (info: DateClickInfo) => {
       if (!isStudioManager) return;
 
       const clickedDate = toISODate(info.date);
@@ -93,7 +97,7 @@ export default function CalendarPage() {
   );
 
   const handleSelect = useCallback(
-    (info: DateSelectArg) => {
+    (info: DateSelectInfo) => {
       if (!isStudioManager) return;
 
       const clickedDate = toISODate(info.start);
@@ -117,7 +121,7 @@ export default function CalendarPage() {
   );
 
   const handleEventClick = useCallback(
-    (info: EventClickArg) => {
+    (info: EventClickInfo) => {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
 
@@ -138,7 +142,7 @@ export default function CalendarPage() {
     [blockedSlots, spaceNames]
   );
 
-  const handleDatesSet = useCallback((dateInfo: DatesSetArg) => {
+  const handleDatesSet = useCallback((dateInfo: DatesSetInfo) => {
     const viewDate = dateInfo.view.calendar.getDate();
     setCurrentDate(toISODate(viewDate));
   }, []);
