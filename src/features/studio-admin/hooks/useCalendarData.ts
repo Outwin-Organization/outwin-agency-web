@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { EventInput } from "@fullcalendar/core";
+import type { EventInput } from "@fullcalendar/react";
 import { createClient } from "@/lib/supabase/client";
 import { getBookingStatusConfig } from "@/lib/studio-admin/booking-status";
 import { getBlockReasonLabel } from "@/lib/schemas/inputs/block-slot-inputs.schema";
@@ -38,12 +38,12 @@ function toEvent(item: CalendarBooking): EventInput {
     title: item.title,
     start: `${item.booking_date}T${item.time_slot_start}:00`,
     end: `${item.booking_date}T${item.time_slot_end}:00`,
-    classNames: [
+    className: [
       `status-${item.status}`,
       config.classes.bg,
       config.classes.text,
       config.classes.border,
-    ],
+    ].join(" "),
     extendedProps: {
       status: item.status,
       space_type: item.space_type,
@@ -64,12 +64,12 @@ function toBlockedEvent(item: CalendarBlockedSlot): EventInput {
     allDay: false,
     start: isFullDay ? `${item.slot_date}T08:00:00` : `${item.slot_date}T${item.start_time}:00`,
     end: isFullDay ? `${item.slot_date}T22:00:00` : `${item.slot_date}T${item.end_time}:00`,
-    classNames: [
+    className: [
       "status-blocked",
       config.classes.bg,
       config.classes.text,
       config.classes.border,
-    ],
+    ].join(" "),
     extendedProps: {
       status: "blocked",
       icon: config.icon,
