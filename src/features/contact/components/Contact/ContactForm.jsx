@@ -2,12 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import Send from "lucide-react/dist/esm/icons/send.js";
-import User from "lucide-react/dist/esm/icons/user.js";
-import Mail from "lucide-react/dist/esm/icons/mail.js";
-import Phone from "lucide-react/dist/esm/icons/phone.js";
-import DollarSign from "lucide-react/dist/esm/icons/dollar-sign.js";
-import MessageSquare from "lucide-react/dist/esm/icons/message-square.js";
 import { Notification } from "@/components/ui";
 import { sendContactEmail } from "@/features/contact/actions";
 import { useLocale, useTranslations } from "next-intl";

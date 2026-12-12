@@ -7,18 +7,6 @@ import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { motion, MotionConfig } from "framer-motion";
 
-import MapPin from "lucide-react/dist/esm/icons/map-pin.js";
-import Phone from "lucide-react/dist/esm/icons/phone.js";
-import Mail from "lucide-react/dist/esm/icons/mail.js";
-import Clock from "lucide-react/dist/esm/icons/clock.js";
-import Globe from "lucide-react/dist/esm/icons/globe.js";
-import Copy from "lucide-react/dist/esm/icons/copy.js";
-import Check from "lucide-react/dist/esm/icons/check.js";
-import Navigation from "lucide-react/dist/esm/icons/navigation.js";
-import MessageSquare from "lucide-react/dist/esm/icons/message-square.js";
-import ArrowRight from "lucide-react/dist/esm/icons/arrow-right.js";
-import Zap from "lucide-react/dist/esm/icons/zap.js";
-
 const fadeInUp = {
   hidden: { opacity: 0, y: 30 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } },
