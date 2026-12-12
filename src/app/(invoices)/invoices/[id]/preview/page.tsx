@@ -134,7 +134,7 @@ export default function InvoicePreviewPage({
           footer,
           button,
           [class*="ReactQueryDevtools"],
-          [aria-label*="React Query"],
+          [aria-label*="Query"],
           div[style*="z-index: 99999"],
           div[style*="z-index: 9999"] {
             display: none !important;
@@ -146,6 +146,13 @@ export default function InvoicePreviewPage({
             padding: 0 !important;
             margin: 0 !important;
             min-height: auto !important;
+          }
+
+          main > div,
+          section > div {
+            padding: 0 !important;
+            margin: 0 !important;
+            gap: 0 !important;
           }
 
           section {
@@ -160,11 +167,11 @@ export default function InvoicePreviewPage({
           #${containerId} {
             width: 210mm !important;
             max-width: 210mm !important;
-            min-height: 297mm !important;
+            min-height: 0 !important;
             height: auto !important;
             max-height: none !important;
             margin: 0 auto !important;
-            padding: 10mm !important;
+            padding: 0 !important;
             box-shadow: none !important;
             box-sizing: border-box !important;
             page-break-after: avoid !important;
@@ -183,7 +190,7 @@ export default function InvoicePreviewPage({
 
             <main className="min-h-screen bg-[#03111b] text-white flex gap-6">
                 <div className="flex w-full flex-col items-center gap-6 p-6">
-                    <div className="flex w-full items-center justify-between gap-3">
+                    <div className="no-print flex w-full items-center justify-between gap-3">
                         <button
                             type="button"
                             onClick={() => router.push("/bookings")}

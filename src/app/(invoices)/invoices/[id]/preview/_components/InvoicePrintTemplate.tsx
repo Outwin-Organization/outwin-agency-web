@@ -127,7 +127,7 @@ export function InvoicePrintTemplate({
                   فاتورة خدمات
                 </h2>
                 <p className="dir-rtl mt-1 text-right text-[10px] text-[#bcc9c9]">
-                  رقم الفاتورة: {invoice?.invoice_number || "-"}
+                  رقم الفاتورة: {invoice.invoice_number || "-"}
                 </p>
               </div>
             </div>

@@ -1,10 +1,27 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { launch, type Browser } from "puppeteer-core";
+import { launch, defaultArgs, type Browser } from "puppeteer-core";
 import chromium from "@sparticuz/chromium";
 import { fetchUser } from "@/lib/supabase/services/auth/user/fetch-user.service";
 import { fetchProfile } from "@/lib/supabase/services/auth/user/fetch-profile.service";
 import { canAccessStudioDashboard } from "@/lib/studio-admin/permissions";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+export const dynamic = "force-dynamic";
+
+function resolveLocalChromePath() {
+    if (process.env.PUPPETEER_EXECUTABLE_PATH) {
+        return process.env.PUPPETEER_EXECUTABLE_PATH;
+    }
+    if (process.platform === "darwin") {
+        return "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+    }
+    if (process.platform === "win32") {
+        return "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
+    }
+    return "/usr/bin/google-chrome";
+}
 
 export async function GET(
     request: NextRequest,
@@ -14,29 +31,35 @@ export async function GET(
 
     try {
         const user = await fetchUser();
-        if (!user) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+        if (!user) {
+            return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+        }
+
         const profile = await fetchProfile(user.id);
         if (!profile || !canAccessStudioDashboard(profile.role)) {
             return NextResponse.json({ error: "Forbidden" }, { status: 403 });
         }
-        const resolvedParams = await params;
-        const invoiceId = resolvedParams.id;
 
-        const host = request.headers.get("host") ?? "localhost:3000";
-        const protocol = process.env.NODE_ENV === "production" ? "https" : "http";
-
-        const printUrl = `${protocol}://${host}/invoices/${invoiceId}/print`;
-
+        const { id: invoiceId } = await params;
         const isDev = process.env.NODE_ENV === "development";
+        const protocol =
+            request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() ??
+            (isDev ? "http" : "https");
+        const host = request.headers.get("host") ?? "localhost:3000";
+
+        // autoprint=0 keeps PrintTrigger from calling window.print(), which
+        // would leave the page in a printing state and make page.pdf() fail
+        // with "Protocol error (Page.printToPDF): Page is already being printed".
+        const printUrl = `${protocol}://${host}/invoices/${invoiceId}/print?autoprint=0`;
 
         browser = await launch({
-            headless: true,
+            headless: isDev ? true : "shell",
             executablePath: isDev
-                ? process.platform === "win32"
-                    ? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
-                    : "/usr/bin/google-chrome"
+                ? resolveLocalChromePath()
                 : await chromium.executablePath(),
-            args: isDev ? [] : chromium.args,
+            args: isDev
+                ? await defaultArgs({ headless: true })
+                : await defaultArgs({ args: chromium.args, headless: "shell" }),
             defaultViewport: {
                 width: 1400,
                 height: 1800,
@@ -54,53 +77,8 @@ export async function GET(
         await page.emulateMediaType("print");
 
         await page.goto(printUrl, {
-            waitUntil: "networkidle0",
+            waitUntil: "domcontentloaded",
             timeout: 60000,
-        });
-
-        await page.evaluate(() => {
-            const selectors = [
-                // React Query Devtools
-                '[class*="ReactQueryDevtools"]',
-                '[aria-label*="React Query"]',
-
-                // Next.js Dev Indicator
-                '[data-next-badge-root]',
-                '[data-next-mark]',
-                'nextjs-portal',
-
-                // Sonner
-                '[data-sonner-toaster]',
-
-                // Radix Portals
-                '[data-radix-portal]',
-
-                // Dialogs / Popovers
-                '[role="dialog"]',
-                '[role="alertdialog"]',
-                '[role="tooltip"]',
-
-                // أي Portal عام
-                '#__next-build-watcher',
-            ];
-
-            selectors.forEach((selector) => {
-                document.querySelectorAll(selector).forEach((el) => {
-                    el.remove();
-                });
-            });
-
-            document.querySelectorAll("*").forEach((el) => {
-                const style = window.getComputedStyle(el);
-
-                if (
-                    style.position === "fixed" &&
-                    Number(style.zIndex || 0) > 9999
-                ) {
-                    const element = el as HTMLElement;
-                    element.style.display = "none";
-                }
-            });
         });
 
         await page.waitForSelector("#printable-invoice", {
@@ -112,17 +90,37 @@ export async function GET(
             if ("fonts" in document) {
                 await document.fonts.ready;
             }
-        });
 
-        await new Promise((resolve) => setTimeout(resolve, 1000));
+            await Promise.all(
+                Array.from(document.images)
+                    .filter((img) => !img.complete)
+                    .map(
+                        (img) =>
+                            new Promise<void>((resolve) => {
+                                img.addEventListener("load", () => resolve(), { once: true });
+                                img.addEventListener("error", () => resolve(), { once: true });
+                            })
+                    )
+            );
 
-        // شيل الـ DevTools
-        await page.evaluate(() => {
-            document
-                .querySelectorAll(
-                    '[class*="ReactQueryDevtools"],[aria-label*="React Query"],div[style*="z-index:9999"]'
-                )
-                .forEach((el) => el.remove());
+            // Remove dev-only overlays when running against a dev server.
+            const selectors = [
+                '[class*="ReactQueryDevtools"]',
+                '[aria-label*="React Query"]',
+                '[data-next-badge-root]',
+                '[data-next-mark]',
+                'nextjs-portal',
+                '[data-sonner-toaster]',
+                '[data-radix-portal]',
+                '[role="dialog"]',
+                '[role="alertdialog"]',
+                '[role="tooltip"]',
+                '#__next-build-watcher',
+            ];
+
+            selectors.forEach((selector) => {
+                document.querySelectorAll(selector).forEach((el) => el.remove());
+            });
 
             window.scrollTo(0, 0);
         });
@@ -144,6 +142,8 @@ export async function GET(
             headers: {
                 "Content-Type": "application/pdf",
                 "Content-Disposition": `attachment; filename="invoice-${invoiceId}.pdf"`,
+                "Content-Length": String(pdf.length),
+                "Cache-Control": "no-store",
             },
         });
     } catch (err) {
@@ -154,7 +154,6 @@ export async function GET(
             err instanceof Error
                 ? {
                     message: err.message,
-                    stack: err.stack,
                     name: err.name,
                 }
                 : {
@@ -171,8 +170,10 @@ export async function GET(
             }
         );
     } finally {
-        if (browser) {
-            await browser.close();
+        try {
+            await browser?.close();
+        } catch {
+            // Browser may already be gone; nothing to do.
         }
     }
 }
