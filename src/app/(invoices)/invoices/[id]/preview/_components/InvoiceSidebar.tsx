@@ -49,7 +49,7 @@ export function InvoiceSidebar({
     };
 
     return (
-        <aside className="w-[320px] min-h-screen flex flex-col gap-4">
+        <aside className="no-print w-[320px] min-h-screen flex flex-col gap-4">
             <div className="bg-[#051824] h-full border-l border-[#102a3a] p-5 flex flex-col gap-4">
                 <div className="text-right">
                     <span className="text-[10px] text-[#69d7da] font-mono tracking-wider font-bold block mb-1">

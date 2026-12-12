@@ -2,7 +2,7 @@
 
 import { forwardRef, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { useCurrentProfile } from "@/features/auth/hooks/useCurrentProfile";
-import Link from "next/link";
+import {Link} from "@/i18n/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { TableVirtuoso, type TableComponents } from "react-virtuoso";
 import { BookingsStats } from "@/components/studio/bookings/BookingsStats";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
+import {Link} from "@/i18n/navigation";
 import { Input } from "@/components/ui/input";
 import { useInvoices, type InvoiceListRow } from "@/features/studio-admin/hooks/useInvoices";
 import { useSearchBookingsAndInvoices } from "@/features/studio-admin/hooks/useSearchBookingsAndInvoices";

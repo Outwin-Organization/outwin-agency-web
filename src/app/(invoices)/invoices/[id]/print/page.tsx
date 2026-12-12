@@ -4,16 +4,19 @@ import { PrintTrigger } from "./PrintTrigger";
 
 export default async function Page({
     params,
+    searchParams,
 }: {
     params: Promise<{ id: string }>;
+    searchParams: Promise<{ autoprint?: string }>;
 }) {
     const { id } = await params;
+    const { autoprint } = await searchParams;
 
     const invoice = await getInvoiceAction(id);
 
     return (
         <div className="flex justify-center">
-            <PrintTrigger />
+            {autoprint !== "0" && <PrintTrigger />}
 
             <InvoicePrintTemplate
                 invoice={invoice}
