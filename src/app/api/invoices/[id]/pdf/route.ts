@@ -76,32 +76,41 @@ export async function GET(
 
         await page.emulateMediaType("print");
 
-        await page.goto(printUrl, {
+        const res = await page.goto(printUrl, {
             waitUntil: "domcontentloaded",
             timeout: 60000,
         });
 
-        await page.waitForSelector("#printable-invoice", {
-            visible: true,
-            timeout: 60000,
-        });
+        try {
+            await page.waitForSelector("#printable-invoice", {
+                visible: true,
+                timeout: 20000,
+            });
+        } catch {
+            throw new Error(
+                `Invoice not rendered: requested ${printUrl}, landed on ${page.url()} (HTTP ${res?.status()}, title "${await page.title()}"): ${(await page.evaluate(() => document.body?.innerText ?? "")).slice(0, 600)}`
+            );
+        }
 
         await page.evaluate(async () => {
             if ("fonts" in document) {
                 await document.fonts.ready;
             }
 
-            await Promise.all(
+            // Lazy images offscreen never fire load, so cap the wait or the request hangs.
+            const imagesLoaded = Promise.all(
                 Array.from(document.images)
                     .filter((img) => !img.complete)
                     .map(
                         (img) =>
                             new Promise<void>((resolve) => {
+                                img.loading = "eager";
                                 img.addEventListener("load", () => resolve(), { once: true });
                                 img.addEventListener("error", () => resolve(), { once: true });
                             })
                     )
             );
+            await Promise.race([imagesLoaded, new Promise((r) => setTimeout(r, 8000))]);
 
             // Remove dev-only overlays when running against a dev server.
             const selectors = [

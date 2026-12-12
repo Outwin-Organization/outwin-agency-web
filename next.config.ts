@@ -5,6 +5,11 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
     serverExternalPackages: ["@sparticuz/chromium", "puppeteer-core"],
+    outputFileTracingIncludes: {
+        "/api/**": [
+            "./node_modules/@sparticuz/chromium/bin/**",
+        ],
+    },
     images: {
         remotePatterns: [
             {
