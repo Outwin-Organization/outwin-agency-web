@@ -123,7 +123,8 @@ describe("invoice preview contract", () => {
     expect(source).toContain("statusLabelsAr");
     expect(source).toContain("let areInvoiceFontsRegistered");
     expect(source).toContain("invoiceCompanyConfig");
-    expect(source).toContain("/invoice-stamp.png");
+    expect(source).not.toContain("توقيع المسؤول والختم الرسمي");
+    expect(source).not.toContain("/invoice-stamp.png");
   });
 
   it("does not pass unsupported or unstable children into the React PDF tree", () => {
@@ -184,7 +185,8 @@ describe("invoice preview contract", () => {
     expect(pageCount).toHaveLength(2);
     expect(invoiceTableCount).toHaveLength(1);
     expect(termsPageStartsAfterInvoicePage).toBe(true);
-    expect(source).toContain("/invoice-stamp.png");
+    expect(source).not.toContain("توقيع المسؤول والختم الرسمي");
+    expect(source).not.toContain("/invoice-stamp.png");
     expect(source).toContain("styles.footerBrand");
     expect(source).toContain("styles.closing");
   });

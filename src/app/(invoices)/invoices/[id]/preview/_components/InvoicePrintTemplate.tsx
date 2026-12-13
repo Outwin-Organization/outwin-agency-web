@@ -1,4 +1,3 @@
-import Image from "next/image";
 import type { InvoiceDetail } from "@/features/studio-admin/hooks/useInvoice";
 import {
   buildBookingRequirementsSummary,
@@ -421,7 +420,7 @@ export function InvoicePrintTemplate({
         </div>
 
         <div className="mt-2 border-t border-[#d7e2ea] pt-3">
-          <div className="flex items-end justify-between">
+          <div className="flex items-end justify-between" dir="rtl">
             <div className="space-y-1 text-right">
               <h2 className="font-mono text-[12px] font-bold text-[#001522]">
                 {invoiceCompanyConfig?.englishName || "Outwin Studio"}
@@ -438,21 +437,6 @@ export function InvoicePrintTemplate({
               <p className="text-[8.5px] text-[#5b6c78]">
                 السجل التجاري: {invoiceCompanyConfig?.commercial_registration || "-"}
               </p>
-            </div>
-
-            <div className="flex flex-col items-center">
-              <p className="mb-1.5 text-[9px] font-bold text-[#001522]">
-                توقيع المسؤول والختم الرسمي
-              </p>
-              <div className="relative flex h-[95px] w-[95px] items-center justify-center">
-                <Image
-                  src="/invoice-stamp.png"
-                  alt="Stamp"
-                  width={95}
-                  height={95}
-                  className="object-contain opacity-95"
-                />
-              </div>
             </div>
           </div>
 
