@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "@/i18n/routing";
 import { useFieldArray, useForm } from "react-hook-form";
 import { useCurrentProfile } from "@/features/auth/hooks/useCurrentProfile";
 import { useInvoice, type InvoiceDetail } from "@/features/studio-admin/hooks/useInvoice";
 import { calculateInvoiceTotals } from "@/lib/studio-admin/invoice-totals";
 import type { InvoiceStatus } from "@/lib/studio-admin/invoice-status";
+import { BookingStatusModal } from "@/components/studio/bookings/BookingStatusModal";
 
 type EditableItem = Pick<InvoiceDetail["items"][number], "item_key" | "item_name" | "item_description" | "unit"> & { quantity: number | ""; unit_price: number | ""; };
 
@@ -81,6 +82,7 @@ const NEXT_STATUS: Partial<Record<InvoiceStatus, { status: InvoiceStatus; label:
 
 export function InvoiceDraftEditor({ invoice }: { invoice: InvoiceDetail }) {
   const router = useRouter();
+  const [statusModalOpen, setStatusModalOpen] = useState(false);
   const { canManageStudio, isLoading: isRoleLoading } = useCurrentProfile();
   const { saveDraft, isSavingDraft, issueInvoice, isIssuing, updateStatus, isUpdatingStatus, voidAndReissue, isReissuing } = useInvoice(invoice.id);
   const {
@@ -121,6 +123,7 @@ export function InvoiceDraftEditor({ invoice }: { invoice: InvoiceDetail }) {
   const canEditItems = canEdit;
   const isSaving = isSubmitting || isSavingDraft;
   const hasItems = formItems.length > 0;
+  const bookingId = invoice.booking?.id;
   const money = (value: number) => Math.round(value).toLocaleString("ar-EG");
 
   const persistDraft = async (values: InvoiceDraftFormValues) => {
@@ -158,6 +161,16 @@ export function InvoiceDraftEditor({ invoice }: { invoice: InvoiceDetail }) {
     if (!reason?.trim()) return;
     await updateStatus({ status: "cancelled", reason });
   };
+
+  if (statusModalOpen && bookingId) {
+    return (
+      <BookingStatusModal
+        open
+        onClose={() => setStatusModalOpen(false)}
+        bookingId={bookingId}
+      />
+    );
+  }
 
   return (
     <section dir="rtl" className="no-print w-full rounded-2xl border border-slate-700 bg-[#051824] p-5 text-white">
@@ -307,6 +320,15 @@ export function InvoiceDraftEditor({ invoice }: { invoice: InvoiceDetail }) {
 
           {canMutate ? (
             <div className="flex flex-wrap justify-end gap-3">
+              {bookingId ? (
+                <button
+                  type="button"
+                  onClick={() => setStatusModalOpen(true)}
+                  className="rounded-lg border border-cyan-300 px-5 py-2.5 font-bold text-cyan-200"
+                >
+                  تغيير حالة الطلب
+                </button>
+              ) : null}
               <button
                 type="submit"
                 disabled={!canEdit || !isDirty || isSaving || !hasItems}

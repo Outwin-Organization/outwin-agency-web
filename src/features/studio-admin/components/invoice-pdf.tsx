@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Style } from "@react-pdf/types";
-import { Document, Font, Image, Page, StyleSheet, Text as ReactPdfText, View, pdf } from "@react-pdf/renderer";
+import { Document, Font, Page, StyleSheet, Text as ReactPdfText, View, pdf } from "@react-pdf/renderer";
 import { disableHyphenation, registerRTLFont, smartWrap } from "react-pdf-rtl";
 import type { InvoiceDetail } from "@/features/studio-admin/hooks/useInvoice";
 import { invoiceCompanyConfig } from "@/lib/studio-admin/invoice-company-config";
@@ -370,8 +370,6 @@ function InvoiceDocument({ invoice }: { invoice: InvoiceDetail }) {
   const bookingStatus = getBookingStatusConfig(invoice?.booking?.booking_statuses?.status_key ?? "pending");
   const customer = invoice?.customer ?? { full_name: "عميل غير محدد", whatsapp_number: "", email: null };
 
-  const imageSrc = typeof window !== "undefined" ? `${window.location.origin}/invoice-stamp.png` : "/invoice-stamp.png";
-
   return (
     <Document title={invoice?.invoice_number || "Invoice"} author={invoiceCompanyConfig?.englishName || "Outwin"} language="ar">
       {/* 📄 الصفحة الأولى: تفاصيل الفاتورة والبنود */}
@@ -429,11 +427,6 @@ function InvoiceDocument({ invoice }: { invoice: InvoiceDetail }) {
         </View>
 
         <View style={styles.footerRow}>
-          <View style={styles.footerHalf}>
-            <PdfText style={styles.footerText}>{"توقيع المسؤول والختم الرسمي"}</PdfText>
-            {/* eslint-disable-next-line jsx-a11y/alt-text -- @react-pdf/renderer Image does not support alt. */}
-            <Image src={imageSrc} style={{ width: 110, height: 110, objectFit: "contain" }} />
-          </View >
           <View style={styles.footerHalf}>
             <PdfText style={styles.footerBrand}>{invoiceCompanyConfig?.englishName || "Outwin"}</PdfText>
             <PdfText style={styles.footerText}>{invoiceCompanyConfig?.website || "-"}</PdfText>
