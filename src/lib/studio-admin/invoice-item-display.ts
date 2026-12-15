@@ -63,6 +63,14 @@ export function formatSetupDisplay(setup: string | null | undefined): string {
   return trimmed.replace(/[_-]+/g, " ");
 }
 
+export function formatInvoiceSetupDisplay(setup: string | null | undefined): string {
+  return formatSetupDisplay(setup)
+    .replace(/\s*إعداد مخصص\s*/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s/|،,–—-]+|[\s/|،,–—-]+$/g, "")
+    .trim();
+}
+
 export function invoiceItemTitle(invoiceItem: InvoiceItem): string {
   const title = invoiceItem.item_name || invoiceItem.description;
   if (!title || UUID_REGEX.test(title.trim())) return "بند خدمة";

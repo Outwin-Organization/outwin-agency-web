@@ -20,7 +20,7 @@ import { Step10Confirm } from "./Step10Confirm";
 import { INITIAL_FORM, STEPS } from "@/features/booking/public/data/booking-data";
 import { confirmationMethodLabel } from "@/lib/booking/confirmation-method";
 import { photographerEquipmentLabels } from "@/lib/booking/photographer-equipment-catalog";
-import { getSetupCode } from "@/lib/booking/setup-catalog";
+import { findSetupByReference, getSetupCode } from "@/lib/booking/setup-catalog";
 import type { BookingRequirementsSummary } from "@/lib/booking/requirements-snapshot";
 import { getStepFields } from "@/features/booking/public/data/booking-schema";
 import { BookingFormSchema } from "@/lib/schemas";
@@ -30,7 +30,6 @@ import Link from "next/link";
 import useSpace from "@/features/studio-admin/hooks/use-space";
 import useService from "@/features/studio-admin/hooks/use-service";
 import useSetups from "@/features/studio-admin/hooks/useSetups";
-import { STUDIO_WHATSAPP_NUMBER, buildWaMeLink } from "@/lib/studio-admin/whatsapp";
 import { useBooking } from "@/features/booking/public/hooks/useBooking";
 import { formatSlotRange12h } from "@/lib/booking/formatters/format-time";
 import Step0CustomerType from "./Step0CustomerType";
@@ -92,7 +91,10 @@ export function BookingForm({ preselectedService = null }: { preselectedService?
   const { createBooking, isCreatingBooking } = useBooking();
 
   const { setups } = useSetups();
-  const selectedSetupKey = getSetupCode(setups, form.setup) || form.setup;
+  const selectedSetup = findSetupByReference(setups, form.setup);
+  const selectedSetupKey = form.setup === "custom" || selectedSetup?.setup_key === "custom"
+    ? "custom"
+    : getSetupCode(setups, form.setup) || form.setup;
   const activeSteps = getActiveSteps(form, selectedSetupKey);
   const currentStep = activeSteps[stepIndex] || activeSteps[0] || { id: 0 };
 
@@ -163,7 +165,7 @@ export function BookingForm({ preselectedService = null }: { preselectedService?
         setSubmitted(true);
       }
     } catch {
-      toast.error("تعذر إرسال الحجز الآن. برجاء المحاولة مرة أخرى أو التواصل معنا عبر واتساب.");
+      toast.error("تعذر إرسال الحجز الآن. برجاء المحاولة مرة أخرى أو التواصل مع فريقنا.");
     } finally {
       setIsSubmitting(false);
     }
@@ -188,9 +190,6 @@ export function BookingForm({ preselectedService = null }: { preselectedService?
   })();
 
   const confirmationMethodText = confirmationMethodLabel(form.confirmation_method);
-  const serviceName = submittedBooking?.summary?.lines.find((line) => line.key === "service")?.value || (isPhotographerBooking
-    ? "تأجير للمصورين"
-    : services.find((service) => service.service_key === form.service || service.id === form.service)?.service_name_ar || form.service || "—");
   const timeLabel =
     form.timeStart && form.timeEnd
       ? formatSlotRange12h(form.timeStart, form.timeEnd)
@@ -198,43 +197,8 @@ export function BookingForm({ preselectedService = null }: { preselectedService?
 
   const bookingNumber = submittedBooking?.bookingNumber || "—";
   const summary = submittedBooking?.summary ?? null;
-  const summaryLines = summary?.lines ?? [];
+  const summaryLines = (summary?.lines ?? []).filter((line) => line.key !== "space");
   const notes = summary?.notes || form.notes || form.custom_notes || "—";
-  const locationSummary = form.space === "outdoor"
-    ? `\n📍 الموقع: ${form.location_address || "—"}\n🗺 رابط الموقع: ${form.location_maps_url || "—"}`
-    : "";
-  const summaryWhatsAppLines = summaryLines
-    .map((line) => `${line.label}: ${line.value}${line.priceText ? ` - ${line.priceText}` : ""}`)
-    .join("\n");
-
-  const messageText =
-    `مرحباً، أود تأكيد حجزي في Outwin Studio:\n` +
-    `رقم الحجز: ${bookingNumber}\n` +
-    `👤 الاسم: ${form.customer_name}\n` +
-    `☎️ طريقة التأكيد: ${summary?.confirmationMethodText || confirmationMethodText}\n` +
-    `📞 الهاتف: ${form.customer_phone}\n` +
-    `🏠 المساحة: ${spaceName}\n` +
-    locationSummary + `\n` +
-    `🎬 الخدمة: ${serviceName}\n` +
-    (summaryWhatsAppLines ? `${summaryWhatsAppLines}\n` : "") +
-    (isPhotographerBooking ? `📷 نوع الإيجار: ${rentalTypeLabel}\n🧰 معدات المصور: ${photographerEquipmentsLabel}\n` : "") +
-    `📅 التاريخ: ${form.date || "—"}\n` +
-    `🕐 الوقت: ${timeLabel}\n` +
-    `⏱ المدة: ${form.duration} ساعة\n` +
-    `👥 عدد الأفراد: ${form.attendees}\n` +
-    `ملاحظات: ${notes}\n` +
-    `شكراً 🙏`;
-
-  const waLink = buildWaMeLink(STUDIO_WHATSAPP_NUMBER, messageText);
-
-  useEffect(() => {
-    if (submitted && waLink) {
-      const timer = setTimeout(() => {
-        window.open(waLink, "_blank", "noopener,noreferrer");
-      }, 600);
-      return () => clearTimeout(timer);
-    }
-  }, [submitted, waLink]);
 
   if (submitted) {
     return (
@@ -246,7 +210,7 @@ export function BookingForm({ preselectedService = null }: { preselectedService?
         <div>
           <h2 className="text-3xl font-bold text-white mb-2">تم إرسال طلبك!</h2>
           <p className="text-white/45 text-sm max-w-sm mx-auto leading-relaxed">
-            جاري فتح واتساب تلقائياً... سيتواصل معك فريقنا لتأكيد الحجز خلال 24 ساعة.
+            تم استلام طلبك، وسيتواصل معك فريقنا لتأكيد الحجز خلال 24 ساعة.
           </p>
         </div>
 
@@ -279,9 +243,9 @@ export function BookingForm({ preselectedService = null }: { preselectedService?
               { label: "المدة", value: `${form.duration} ساعة` },
               { label: "عدد الأفراد", value: `${form.attendees} ${form.attendees === 1 ? "شخص" : "أشخاص"}` },
               { label: "ملاحظات", value: notes },
-            ].map(({ label, value }) =>
+            ].map(({ label, value }, index) =>
               value ? (
-                <div key={label} className="flex items-center justify-between py-3 text-sm">
+                <div key={`${label}-${index}`} className="flex items-center justify-between py-3 text-sm">
                   <span className="text-white/40">{label}</span>
                   <span dir={label === "الوقت" ? "rtl" : undefined} className="text-white font-medium">{value}</span>
                 </div>
@@ -290,21 +254,10 @@ export function BookingForm({ preselectedService = null }: { preselectedService?
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center gap-3 w-full max-w-sm">
-          <a
-            href={waLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex-1 w-full flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-[#25D366] text-white hover:bg-[#1ebe5d] transition-colors shadow-lg shadow-[#25D366]/20"
-          >
-            <svg className="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
-            </svg>
-            التواصل عبر الواتساب
-          </a>
+        <div className="w-full max-w-sm">
           <Link
             href="/studio"
-            className="px-6 py-3 rounded-xl text-sm font-medium border border-white/15 text-white/50 hover:text-white hover:border-white/30 transition-colors whitespace-nowrap"
+            className="inline-flex w-full items-center justify-center rounded-xl border border-white/15 px-6 py-3 text-sm font-medium text-white/50 transition-colors hover:border-white/30 hover:text-white"
           >
             العودة للاستوديو
           </Link>

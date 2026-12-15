@@ -90,8 +90,9 @@ export function useBookingStatus(bookingId: string | null) {
         ["studio-admin", "revenue-report"],
       ].forEach((queryKey) => queryClient.invalidateQueries({ queryKey }));
     },
-    onError: () => {
-      toast.error("تعذر تحديث سير عمل الحجز.");
+    onError: (error: Error) => {
+      console.error("UPDATE BOOKING STATUS ERROR:", error);
+      toast.error(error.message || "تعذر تحديث سير عمل الحجز.");
     },
   });
 

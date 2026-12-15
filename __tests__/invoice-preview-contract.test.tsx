@@ -1,4 +1,4 @@
-﻿import { readFileSync } from "fs";
+﻿import { existsSync, readFileSync } from "fs";
 import path from "path";
 
 describe("invoice preview contract", () => {
@@ -123,8 +123,104 @@ describe("invoice preview contract", () => {
     expect(source).toContain("statusLabelsAr");
     expect(source).toContain("let areInvoiceFontsRegistered");
     expect(source).toContain("invoiceCompanyConfig");
-    expect(source).not.toContain("توقيع المسؤول والختم الرسمي");
+    expect(source).toContain("توقيع المسؤول والختم الرسمي");
+    expect(source).toContain("/outwin-agency-stamp.png");
     expect(source).not.toContain("/invoice-stamp.png");
+  });
+
+  it("places the supplied official stamp below its caption in both invoice footers", () => {
+    const pdfSource = readFileSync(invoicePdfPath, "utf8");
+    const printSource = readFileSync(
+      path.join(process.cwd(), "src/app/(invoices)/invoices/[id]/preview/_components/InvoicePrintTemplate.tsx"),
+      "utf8",
+    );
+    const caption = "توقيع المسؤول والختم الرسمي";
+    const stampPath = "/outwin-agency-stamp.png";
+
+    expect(existsSync(path.join(process.cwd(), "public/outwin-agency-stamp.png"))).toBe(true);
+    expect(pdfSource.indexOf(caption)).toBeGreaterThanOrEqual(0);
+    expect(pdfSource.indexOf(stampPath)).toBeGreaterThan(pdfSource.indexOf(caption));
+    expect(printSource.indexOf(caption)).toBeGreaterThanOrEqual(0);
+    expect(printSource.indexOf(stampPath)).toBeGreaterThan(printSource.indexOf(caption));
+  });
+
+  it("keeps all terms together on the final invoice page", () => {
+    const source = readFileSync(
+      path.join(process.cwd(), "src/app/(invoices)/invoices/[id]/preview/_components/InvoicePrintTemplate.tsx"),
+      "utf8",
+    );
+
+    expect(source).toContain('<InvoiceTermsSection title="الشروط والأحكام" terms={INVOICE_TERMS} />');
+    expect(source).not.toContain("INVOICE_TERMS.slice");
+    expect(source).toContain('pageBreakAfter: "always"');
+  });
+
+  it("uses the displayed customer name consistently in the printed invoice and PDF filename", () => {
+    const printSource = readFileSync(
+      path.join(process.cwd(), "src/app/(invoices)/invoices/[id]/preview/_components/InvoicePrintTemplate.tsx"),
+      "utf8",
+    );
+    const pdfRouteSource = readFileSync(
+      path.join(process.cwd(), "src/app/api/invoices/[id]/pdf/route.ts"),
+      "utf8",
+    );
+
+    const printedNameStart = printSource.indexOf("const printedCustomerName =");
+    const invoiceNamePosition = printSource.indexOf(
+      "invoice?.customer?.full_name ||",
+      printedNameStart,
+    );
+    const registeredNamePosition = printSource.indexOf(
+      "invoice?.customer?.registered_full_name?.trim()",
+      printedNameStart,
+    );
+
+    expect(invoiceNamePosition).toBeGreaterThan(printedNameStart);
+    expect(registeredNamePosition).toBeGreaterThan(invoiceNamePosition);
+    expect(printSource).toContain("data-customer-name={printedCustomerName}");
+    expect(printSource).toContain("{printedCustomerName}");
+    expect(pdfRouteSource).toContain('element.getAttribute("data-customer-name")');
+  });
+
+  it("limits the downloaded invoice PDF to its two intended pages", () => {
+    const pdfRouteSource = readFileSync(
+      path.join(process.cwd(), "src/app/api/invoices/[id]/pdf/route.ts"),
+      "utf8",
+    );
+
+    expect(pdfRouteSource).toContain('pageRanges: "1-2"');
+  });
+
+  it("uses the page-limited PDF for both print actions", () => {
+    const previewSource = readFileSync(
+      path.join(process.cwd(), "src/app/(invoices)/invoices/[id]/preview/page.tsx"),
+      "utf8",
+    );
+    const pdfUtilitySource = readFileSync(
+      path.join(process.cwd(), "src/lib/download-invoice.ts"),
+      "utf8",
+    );
+    const printTriggerSource = readFileSync(
+      path.join(process.cwd(), "src/app/(invoices)/invoices/[id]/print/PrintTrigger.tsx"),
+      "utf8",
+    );
+
+    expect(previewSource).toContain("printInvoicePdf(String(invoice.id))");
+    expect(printTriggerSource).toContain("printInvoicePdf(invoiceId, window)");
+    expect(pdfUtilitySource).toContain('window.open("about:blank", "_blank")');
+    expect(pdfUtilitySource).toContain("printWindow.location.replace(pdfObjectUrl)");
+    expect(pdfUtilitySource).toContain("printWindow.print()");
+    expect(pdfUtilitySource).not.toContain('createElement("iframe")');
+  });
+
+  it("forwards only origin-scoped cookies to the PDF renderer", () => {
+    const pdfRouteSource = readFileSync(
+      path.join(process.cwd(), "src/app/api/invoices/[id]/pdf/route.ts"),
+      "utf8",
+    );
+
+    expect(pdfRouteSource).toContain("await page.setCookie(...cookies)");
+    expect(pdfRouteSource).not.toContain("page.setExtraHTTPHeaders({ cookie: cookieHeader })");
   });
 
   it("does not pass unsupported or unstable children into the React PDF tree", () => {
@@ -185,7 +281,8 @@ describe("invoice preview contract", () => {
     expect(pageCount).toHaveLength(2);
     expect(invoiceTableCount).toHaveLength(1);
     expect(termsPageStartsAfterInvoicePage).toBe(true);
-    expect(source).not.toContain("توقيع المسؤول والختم الرسمي");
+    expect(source).toContain("توقيع المسؤول والختم الرسمي");
+    expect(source).toContain("/outwin-agency-stamp.png");
     expect(source).not.toContain("/invoice-stamp.png");
     expect(source).toContain("styles.footerBrand");
     expect(source).toContain("styles.closing");

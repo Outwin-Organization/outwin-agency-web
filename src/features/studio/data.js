@@ -1,4 +1,5 @@
 import { MicIcon, CameraIcon, VideoIcon, BrandIcon, ProductIcon, InterviewIcon } from "@/features/studio/shared/icons";
+import { BOOKING_SETUP_OPTIONS } from "@/lib/booking/setup-options";
 
 export const CARD = {
   background: "rgba(3,33,49,0.60)",
@@ -68,18 +69,22 @@ export const SERVICES = [
   },
 ];
 
-export const SETUPS = [
-  { code: "ST-01", name: "Podcast Setup", icon: MicIcon },
-  { code: "ST-02", name: "Interview Setup", icon: InterviewIcon },
-  { code: "ST-03", name: "Luxury Lounge Setup", icon: BrandIcon },
-  { code: "ST-04", name: "Portrait Setup", icon: CameraIcon },
-  { code: "ST-05", name: "Product Photography", icon: ProductIcon },
-  { code: "ST-06", name: "Green Screen Setup", icon: VideoIcon },
-  { code: "ST-07", name: "Flat Lay Setup", icon: ProductIcon },
-  { code: "ST-08", name: "Multi-Cam Setup", icon: VideoIcon },
-  { code: "ST-09", name: "Solo Talking Head", icon: MicIcon },
-  { code: "ST-10", name: "Brand Content Setup", icon: BrandIcon },
+const SETUP_ICONS = [
+  MicIcon,
+  InterviewIcon,
+  BrandIcon,
+  CameraIcon,
+  ProductIcon,
+  VideoIcon,
+  ProductIcon,
+  VideoIcon,
+  MicIcon,
+  BrandIcon,
 ];
+export const SETUPS = BOOKING_SETUP_OPTIONS.map((setup, index) => ({
+  ...setup,
+  icon: SETUP_ICONS[index % SETUP_ICONS.length],
+}));
 
 export const WHY_ITEMS = [
   "معدات احترافية متكاملة — كاميرات، إضاءة، وصوت بجودة عالية",

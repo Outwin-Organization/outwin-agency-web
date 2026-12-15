@@ -38,6 +38,7 @@ export interface InvoiceDetail {
   customer: {
     id: string;
     full_name: string;
+    registered_full_name?: string | null;
     email: string | null;
     whatsapp_number: string;
   };
@@ -74,6 +75,7 @@ export interface InvoiceDetail {
     location_description: string | null;
     booking_date: string | null;
     booking_statuses: { status_key: string | null } | null;
+    updated_at: string | null;
     time_slot_start: string | null;
     time_slot_end: string | null;
     hours_count: number | null;
@@ -168,7 +170,7 @@ export function useInvoice(id: string) {
 
       const { data: bookingData, error: bookingError } = await supabase
         .from("bookings")
-        .select("id, customer_name, customer_phone, customer_email, booking_customer_type, photographer_rental_type, photographer_equipments, space_type, space_type_id, service_id, setup_id, session_price_config_id, service_type, session_key, session_price, requirements_snapshot, requirements_version, pricing_review_required, pricing_review_reason, equipment_option, needs_photographer, setup_type, location_address, distance_category, is_indoor_location, has_power_supply, location_description, booking_date, time_slot_start, time_slot_end, hours_count, base_price, discount_amount, total_amount, deposit_required, amount_paid, balance_due, payment_status_id, booking_statuses(status_key), custom_cameras, custom_extra_lighting, custom_teleprompter, custom_gimbal, script_status, needs_editing, editing_type, editing_count, overtime_hours, no_portfolio_fee")
+        .select("id, customer_name, customer_phone, customer_email, booking_customer_type, photographer_rental_type, photographer_equipments, space_type, space_type_id, service_id, setup_id, session_price_config_id, service_type, session_key, session_price, requirements_snapshot, requirements_version, pricing_review_required, pricing_review_reason, equipment_option, needs_photographer, setup_type, location_address, distance_category, is_indoor_location, has_power_supply, location_description, booking_date, updated_at, time_slot_start, time_slot_end, hours_count, base_price, discount_amount, total_amount, deposit_required, amount_paid, balance_due, payment_status_id, booking_statuses(status_key), custom_cameras, custom_extra_lighting, custom_teleprompter, custom_gimbal, script_status, needs_editing, editing_type, editing_count, overtime_hours, no_portfolio_fee")
         .eq("id", invoiceRow.booking_id)
         .maybeSingle();
 
@@ -232,6 +234,7 @@ export function useInvoice(id: string) {
         customer: {
           id: customer?.id ?? invoiceRow.customer_id ?? "unknown-customer",
           full_name: invoiceCustomerName(booking?.customer_name, customer?.full_name),
+          registered_full_name: customer?.full_name ?? null,
           email: customer?.email ?? booking?.customer_email ?? null,
           whatsapp_number: customer?.whatsapp_number ?? booking?.customer_phone ?? "",
         },

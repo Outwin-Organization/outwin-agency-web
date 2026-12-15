@@ -45,7 +45,7 @@ export function Step6Timing({ form, setField, errors }) {
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
 
-  const { slots = [], summary, isLoading } = useSlotAvailability(
+  const { slots = [], summary, isLoading, error, refetch } = useSlotAvailability(
     form.space || "",
     form.date || ""
   );
@@ -241,6 +241,21 @@ export function Step6Timing({ form, setField, errors }) {
 
           {isLoading ? (
             <p className="text-white/50 text-xs">جاري تحميل المواعيد المتاحة...</p>
+          ) : !form.space ? (
+            <p role="alert" className="rounded-2xl border border-amber-400/25 bg-amber-400/10 px-4 py-3 text-right text-sm text-amber-100">
+              اختر المساحة أولاً لعرض المواعيد المتاحة.
+            </p>
+          ) : error ? (
+            <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl border border-red-400/25 bg-red-400/10 px-4 py-3 text-right">
+              <p className="text-sm text-red-100">تعذر تحميل المواعيد المتاحة. حاول تحديثها.</p>
+              <button
+                type="button"
+                onClick={() => void refetch()}
+                className="shrink-0 rounded-lg border border-red-200/30 px-3 py-1.5 text-xs font-medium text-red-100 hover:bg-red-200/10"
+              >
+                إعادة المحاولة
+              </button>
+            </div>
           ) : dayAvailabilityMessage ? (
             <div className="rounded-2xl border border-amber-400/25 bg-amber-400/10 px-4 py-3 text-right">
               <p className="text-amber-100 text-sm font-medium">{dayAvailabilityMessage}</p>

@@ -4,16 +4,20 @@ import {
   readBookingRequirementsSnapshot,
 } from "@/lib/booking/requirements-snapshot";
 import { invoiceCompanyConfig } from "@/lib/studio-admin/invoice-company-config";
+import { getInvoiceLocationDetails } from "@/lib/studio-admin/invoice-location-display";
 import {
-  formatSpaceDisplay,
-  formatSetupDisplay,
-  invoiceItemDetails,
+  formatInvoiceSetupDisplay,
   invoiceItemTitle,
   invoiceItemUnit,
   invoiceItemUnitPrice,
 } from "@/lib/studio-admin/invoice-item-display";
 import { INVOICE_TERMS } from "@/lib/studio-admin/invoice-terms";
-import { formatOutdoorLocation } from "@/lib/studio-admin/outdoor-location";
+import {
+  INVOICE_PAYMENT_CLOSING,
+  INVOICE_PAYMENT_INSTRUCTIONS,
+  INVOICE_PAYMENT_METHODS,
+  INVOICE_PAYMENT_POWERED_BY,
+} from "@/lib/studio-admin/invoice-payment-details";
 import { getBookingStatusConfig } from "@/lib/studio-admin/booking-status";
 
 const statusLabelsAr: Record<string, string> = {
@@ -35,18 +39,43 @@ function quantityText(quantity: unknown): string {
   return Number.isInteger(amount) ? String(amount) : amount.toFixed(0);
 }
 
-
-
-function bookingLocationText(invoice?: InvoiceDetail, setupLabel?: string | null): string {
-  if (!invoice?.booking) return "-";
-
-  const outdoorLocation = formatOutdoorLocation(invoice.booking);
-  if (outdoorLocation) return outdoorLocation;
-
-  const spaceLabel = invoice.booking.space_name || formatSpaceDisplay(invoice.booking.space_type);
-  const setupText = formatSetupDisplay(setupLabel || invoice.booking.setup_name || invoice.booking.setup_type);
-  return [spaceLabel, setupText].filter(Boolean).join(" / ") || "استوديو";
+function InvoiceTermsSection({
+  title,
+  terms,
+}: {
+  title: string;
+  terms: typeof INVOICE_TERMS;
+}) {
+  return (
+    <div
+      dir="rtl"
+      className="terms-and-conditions-container invoice-terms-section rounded border border-[#d1d5db] bg-[#f9fafb] p-4 text-right text-[11px] leading-[1.6] text-[#1f2937]"
+    >
+      <div className="mb-3 border-b border-[#e5e7eb] pb-2 text-center">
+        <h3 className="m-0 text-[14px] font-bold">{title}</h3>
+        <span className="text-[10px] text-[#6b7280]">Terms &amp; Conditions</span>
+      </div>
+      {terms.map((term, index) => (
+        <div
+          key={term.title}
+          className={`invoice-term ${index === terms.length - 1 ? "mb-0" : "mb-[10px]"}`}
+        >
+          <strong>{term.title}</strong>
+          <br />
+          <span>{term.body}</span>
+          {term.note ? (
+            <>
+              <br />
+              <span className="text-[10px] text-[#4b5563]">{term.note}</span>
+            </>
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
 }
+
+
 
 interface InvoicePrintTemplateProps {
   invoice?: InvoiceDetail;
@@ -58,6 +87,10 @@ export function InvoicePrintTemplate({
   containerId = "printable-invoice",
 }: InvoicePrintTemplateProps) {
   const currency = invoiceCompanyConfig?.currency ?? "ج.م";
+  const printedCustomerName =
+    invoice?.customer?.full_name ||
+    invoice?.customer?.registered_full_name?.trim() ||
+    "عميل غير محدد";
   const subtotal = Number(invoice?.subtotal || 0);
   const discountAmount = Number(invoice?.discount_amount || 0);
   const totalAmount = Number(
@@ -68,11 +101,28 @@ export function InvoicePrintTemplate({
     ? buildBookingRequirementsSummary(readBookingRequirementsSnapshot(invoice.booking))
     : null;
   const sessionName = summary?.sessionLabel ?? "-";
-  const locationText = bookingLocationText(invoice, summary?.setupLabel);
+  const setupName = formatInvoiceSetupDisplay(summary?.setupLabel);
+  const locationDetails = getInvoiceLocationDetails(invoice?.booking, summary?.setupLabel);
   const bookingStatus = getBookingStatusConfig(invoice?.booking?.booking_statuses?.status_key ?? "pending");
   const bookingTime = invoice?.booking?.time_slot_start && invoice?.booking?.time_slot_end
     ? `${invoice.booking.time_slot_start} - ${invoice.booking.time_slot_end}`
     : "-";
+  const confirmedAt = invoice?.booking?.booking_statuses?.status_key === "confirmed" && invoice?.booking?.updated_at
+    ? new Date(invoice.booking.updated_at)
+    : null;
+  const confirmationDate = confirmedAt && !Number.isNaN(confirmedAt.getTime())
+    ? new Intl.DateTimeFormat("ar-EG", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(confirmedAt)
+    : null;
+  const confirmationClock = confirmedAt && !Number.isNaN(confirmedAt.getTime())
+    ? new Intl.DateTimeFormat("ar-EG", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(confirmedAt)
+    : null;
 
   const items = Array.isArray(invoice?.items)
     ? [...invoice.items].sort(
@@ -101,22 +151,28 @@ export function InvoicePrintTemplate({
       : [];
 
   return (
-    <div id={containerId} className="space-y-0.5 bg-white">
+    <div
+      id={containerId}
+      className="space-y-0.5 bg-white"
+      data-customer-name={printedCustomerName}
+    >
       <div
         style={{
           pageBreakAfter: "always",
           breakAfter: "page",
         }}
         dir="rtl"
-        className="invoice-page w-[210mm] min-h-[297mm] overflow-visible p-[34px] bg-[#f7fbff] text-[#102433] rounded-xl shadow-xl flex flex-col justify-between box-border font-arabic"
+        className="invoice-page invoice-first-page w-[210mm] overflow-visible p-[34px] bg-[#f7fbff] text-[#102433] rounded-xl shadow-xl flex flex-col justify-between box-border font-arabic"
       >
         <div>
           <div className="mb-[18px] rounded-lg bg-[#001522] p-[18px] text-[#cbe6fc]">
             <div className="flex items-start justify-between">
               <div>
-                <h1 className="text-right font-mono text-[21px] font-bold">
-                  {invoiceCompanyConfig?.englishName || "Outwin Studio"}
-                </h1>
+                <img
+                  src="/assets/main-studio-logo.png?v=header"
+                  alt={invoiceCompanyConfig?.englishName || "Outwin Studio"}
+                  className="h-[42px] w-auto object-contain"
+                />
                 <p className="mt-1 text-right text-[10px] text-[#bcc9c9]">
                   {invoiceCompanyConfig?.website || ""}
                 </p>
@@ -132,7 +188,7 @@ export function InvoicePrintTemplate({
             </div>
           </div>
 
-          <div className="mb-3.5 grid grid-cols-3 gap-2.5">
+          <div className={`mb-3.5 grid gap-2.5 ${confirmationDate && confirmationClock ? "grid-cols-4" : "grid-cols-3"}`}>
             <div className="min-h-[50px] rounded-xl bg-[#112d3d] p-[10px] text-right">
               <span className="block text-[9px] font-bold text-[#cbe6fc]">
                 وقت الفاتورة
@@ -162,18 +218,35 @@ export function InvoicePrintTemplate({
                 {bookingStatus.label || statusLabelsAr[invoice?.payment_status_key ?? "unpaid"] || "بانتظار الدفع"}
               </span>
             </div>
+            {confirmationDate && confirmationClock ? (
+              <div className="min-h-[50px] rounded-xl bg-[#112d3d] p-[10px] text-right">
+                <span className="block text-[9px] font-bold text-[#cbe6fc]">
+                  تأكيد الحجز
+                </span>
+                <div dir="rtl" className="mt-[4px] flex items-center justify-between text-[11px] font-bold text-white">
+                  <span className="text-right">{confirmationDate}</span>
+                  <span className="text-left">{confirmationClock}</span>
+                </div>
+              </div>
+            ) : null}
           </div>
 
           <div className="dir-rtl mb-3.5 grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-2">
               <div className="rounded-lg border border-[#d7e2ea] bg-white p-2.5 text-right">
-                <span className="block text-[9px] text-[#5b6c78]">
-                  المساحة / القاعة
-                </span>
+                <span className="block text-[9px] text-[#5b6c78]">الاسم</span>
                 <span className="mt-0.5 block text-[11px] font-bold text-[#102433]">
-                  {locationText}
+                  {locationDetails.name}
                 </span>
               </div>
+              {locationDetails.type ? (
+                <div className="rounded-lg border border-[#d7e2ea] bg-white p-2.5 text-right">
+                  <span className="block text-[9px] text-[#5b6c78]">النوع</span>
+                  <span className="mt-0.5 block text-[11px] font-bold text-[#102433]">
+                    {locationDetails.type}
+                  </span>
+                </div>
+              ) : null}
               <div className="rounded-lg border border-[#d7e2ea] bg-white p-2.5 text-right">
                 <span className="block text-[9px] text-[#5b6c78]">
                   الباقة المختارة
@@ -181,24 +254,11 @@ export function InvoicePrintTemplate({
                 <span className="mt-0.5 block text-[11px] font-bold text-[#102433]">
                   {sessionName}
                 </span>
-                {summary?.setupLabel ? (
+                {setupName ? (
                   <span className="mt-1 block text-[9px] text-[#5b6c78]">
-                    السيت أب: {summary.setupLabel}
+                    السيت أب: {setupName}
                   </span>
                 ) : null}
-                {summary?.sessionDetailsText ? (
-                  <span className="mt-1 block text-[9px] text-[#5b6c78]">
-                    {summary.sessionDetailsText}
-                  </span>
-                ) : null}
-              </div>
-              <div className="rounded-lg border border-[#d7e2ea] bg-white p-2.5 text-right">
-                <span className="block text-[9px] text-[#5b6c78]">
-                  تاريخ الجلسة
-                </span>
-                <span className="mt-0.5 block text-[11px] font-bold text-[#102433]">
-                  {invoice?.booking?.booking_date || "-"}
-                </span>
               </div>
               <div className="rounded-lg border border-[#d7e2ea] bg-white p-2.5 text-right">
                 <span className="block text-[9px] text-[#5b6c78]">
@@ -216,7 +276,7 @@ export function InvoicePrintTemplate({
                   اسم العميل
                 </span>
                 <span className="mt-0.5 block text-[11px] font-bold text-[#102433]">
-                  {invoice?.customer?.full_name || "عميل غير محدد"}
+                  {printedCustomerName}
                 </span>
               </div>
               <div className="rounded-lg border border-[#d7e2ea] bg-white p-2.5 text-right">
@@ -235,9 +295,16 @@ export function InvoicePrintTemplate({
                   {invoice?.customer?.email || "-"}
                 </span>
               </div>
+              <div className="rounded-lg border border-[#d7e2ea] bg-white p-2.5 text-right">
+                <span className="block text-[9px] text-[#5b6c78]">
+                  تاريخ الجلسة
+                </span>
+                <span className="mt-0.5 block text-[11px] font-bold text-[#102433]">
+                  {invoice?.booking?.booking_date || "-"}
+                </span>
+              </div>
             </div>
           </div>
-
           <div className="invoice-items-table dir-rtl mt-2 overflow-hidden rounded-md border border-[#cbd5e1] break-inside-avoid">
             <table dir="rtl" className="w-full border-collapse text-right">
               <thead>
@@ -254,9 +321,6 @@ export function InvoicePrintTemplate({
                   </th>
                   <th className="w-[14%] border-l border-[#1B2F3B] p-2 text-center">
                     سعر الوحدة
-                  </th>
-                  <th className="w-[8%] border-l border-[#1B2F3B] p-2 text-center">
-                    العملة
                   </th>
                   <th className="w-[14%] p-2 text-center">الإجمالي</th>
                 </tr>
@@ -275,11 +339,6 @@ export function InvoicePrintTemplate({
                         <span className="block font-semibold">
                           {invoiceItemTitle(item)}
                         </span>
-                        {invoiceItemDetails(item) ? (
-                          <span className="block text-[8px] text-[#718096]">
-                            {invoiceItemDetails(item)}
-                          </span>
-                        ) : null}
                       </td>
                       <td className="border-l border-t border-[#d7e2ea] p-2 text-center">
                         {invoiceItemUnit(item.unit)}
@@ -290,9 +349,6 @@ export function InvoicePrintTemplate({
                       <td className="border-l border-t border-[#d7e2ea] p-2 text-center">
                         {invoiceItemUnitPrice(item)}
                       </td>
-                      <td className="border-l border-t border-[#d7e2ea] p-2 text-center">
-                        جنيه
-                      </td>
                       <td className="border-t border-[#d7e2ea] p-2 text-center">
                         {Number(item?.total_price || 0).toFixed(0)}
                       </td>
@@ -300,7 +356,7 @@ export function InvoicePrintTemplate({
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={7} className="p-3 text-center text-slate-400">
+                    <td colSpan={6} className="p-3 text-center text-slate-400">
                       لا توجد بنود متاحة
                     </td>
                   </tr>
@@ -367,7 +423,6 @@ export function InvoicePrintTemplate({
                         key={index}
                         className="flex items-start gap-2 text-[9.5px] leading-relaxed text-[#5b6c78]"
                       >
-                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#69d7da]" />
                         <span className="break-all">{note}</span>
                       </div>
                     ))}
@@ -379,6 +434,7 @@ export function InvoicePrintTemplate({
               )}
             </div>
           </div>
+
         </div>
       </div>
 
@@ -387,65 +443,94 @@ export function InvoicePrintTemplate({
         style={{
           pageBreakAfter: "auto",
         }}
-        className="invoice-page box-border flex min-h-[297mm] w-[210mm] flex-col justify-between overflow-visible rounded-xl bg-[#f7fbff] p-[32px] text-[#102433] shadow-xl"
+        className="invoice-page invoice-terms-page box-border flex min-h-0 w-[210mm] flex-col justify-start overflow-visible rounded-xl bg-[#f7fbff] p-[32px] text-[#102433] shadow-xl"
       >
         <div>
-          <div
+          <InvoiceTermsSection title="الشروط والأحكام" terms={INVOICE_TERMS} />
+          <section
             dir="rtl"
-            className="terms-and-conditions-container rounded border border-[#d1d5db] bg-[#f9fafb] p-4 text-right text-[11px] leading-[1.6] text-[#1f2937]"
+            className="invoice-payment-section mt-3 break-inside-avoid rounded-lg border border-[#d1d5db] bg-white p-3 text-right text-[9px] leading-relaxed text-[#1f2937]"
           >
-            <div className="mb-3 border-b border-[#e5e7eb] pb-2 text-center">
-              <h3 className="m-0 text-[14px] font-bold">الشروط والأحكام</h3>
-              <span className="text-[10px] text-[#6b7280]">
-                Terms &amp; Conditions
-              </span>
+            <div className="mb-2 border-b border-[#e5e7eb] pb-1.5 text-center">
+              <h3 className="m-0 text-[12px] font-bold">بيانات الدفع</h3>
+              <span className="text-[8px] text-[#6b7280]">PAYMENT DETAILS</span>
             </div>
-            {INVOICE_TERMS.map((term, index) => (
-              <div
-                key={term.title}
-                className={index === INVOICE_TERMS.length - 1 ? "mb-0" : "mb-[10px]"}
-              >
-                <strong>{term.title}</strong>
-                <br />
-                <span>{term.body}</span>
-                {term.note ? (
-                  <>
-                    <br />
-                    <span className="text-[10px] text-[#4b5563]">{term.note}</span>
-                  </>
-                ) : null}
-              </div>
-            ))}
-          </div>
+            <div className="grid grid-cols-2 gap-2">
+              {INVOICE_PAYMENT_METHODS.map((method) => (
+                <div
+                  key={method.title}
+                  className="invoice-payment-card break-inside-avoid rounded-md border border-[#d7e2ea] bg-[#f8fafc] p-2"
+                >
+                  <h4 className="m-0 mb-1 text-[9px] font-bold text-[#0B1E28]">{method.title}</h4>
+                  <div className="flex flex-col gap-1">
+                    {method.details.map((detail) => (
+                      <div key={detail.label} className="flex items-start gap-1.5">
+                        <span className="w-[43%] shrink-0 text-[7.5px] text-[#5b6c78]">{detail.label}</span>
+                        <span dir="auto" className="min-w-0 flex-1 break-all text-left text-[8px] font-semibold text-[#102433]">
+                          {detail.value}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div className="invoice-payment-instructions mt-2 rounded-md bg-[#e8fbfc] p-2">
+              <h4 className="m-0 mb-1 text-[9px] font-bold text-[#102433]">
+                تعليمات تأكيد الدفع | PAYMENT INSTRUCTIONS
+              </h4>
+              <ul className="m-0 list-inside list-disc space-y-0.5 p-0 text-[8px] text-[#334155]">
+                {INVOICE_PAYMENT_INSTRUCTIONS.map((instruction) => (
+                  <li key={instruction}>{instruction}</li>
+                ))}
+              </ul>
+            </div>
+            <p className="mb-0 mt-1.5 text-center text-[8.5px] font-bold">{INVOICE_PAYMENT_CLOSING}</p>
+            <p dir="ltr" className="mb-0 mt-0.5 text-center text-[8px] text-[#6b7280]">
+              {INVOICE_PAYMENT_POWERED_BY}
+            </p>
+          </section>
         </div>
 
-        <div className="mt-2 border-t border-[#d7e2ea] pt-3">
-          <div className="flex items-end justify-between" dir="rtl">
-            <div className="space-y-1 text-right">
-              <h2 className="font-mono text-[12px] font-bold text-[#001522]">
-                {invoiceCompanyConfig?.englishName || "Outwin Studio"}
-              </h2>
-              <p className="text-[8.5px] text-[#5b6c78]">
-                الموقع الإلكتروني: {invoiceCompanyConfig?.website || "-"}
+        <div className="invoice-footer mt-2 border-t border-[#d7e2ea] pt-3">
+          <div className="invoice-footer-row flex items-end justify-between" dir="rtl">
+            <div className="flex flex-col items-start gap-2.5 text-right">
+              <div className="rounded-lg p-0">
+                <img
+                  src="/assets/studio-logo-footer.png"
+                  alt={invoiceCompanyConfig?.englishName || "Outwin Studio"}
+                  className="h-[44px] w-auto object-contain"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <p className="m-0 text-[8.5px] text-[#5b6c78]">
+                  الموقع الإلكتروني: {invoiceCompanyConfig?.website || "-"}
+                </p>
+                <p className="m-0 text-[8.5px] text-[#5b6c78]">
+                  البريد الإلكتروني: {invoiceCompanyConfig?.email || "-"}
+                </p>
+                <p className="m-0 text-[8.5px] text-[#5b6c78]">
+                  رقم الهاتف: {invoiceCompanyConfig?.phone || "-"}
+                </p>
+                <p className="m-0 text-[8.5px] text-[#5b6c78]">
+                  السجل التجاري: {invoiceCompanyConfig?.commercial_registration || "-"}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col items-center justify-center text-center">
+              <p className="mb-1.5 mt-0 text-[9px] font-bold text-[#102433]">
+                توقيع المسؤول والختم الرسمي
               </p>
-              <p className="text-[8.5px] text-[#5b6c78]">
-                البريد الإلكتروني: {invoiceCompanyConfig?.email || "-"}
-              </p>
-              <p className="text-[8.5px] text-[#5b6c78]">
-                رقم الهاتف: {invoiceCompanyConfig?.phone || "-"}
-              </p>
-              <p className="text-[8.5px] text-[#5b6c78]">
-                السجل التجاري: {invoiceCompanyConfig?.commercial_registration || "-"}
-              </p>
+              <img
+                src="/outwin-agency-stamp.png"
+                alt="الختم الرسمي لوكالة Outwin"
+                className="invoice-stamp h-[112px] w-[112px] object-contain"
+              />
             </div>
           </div>
-
-          <div className="mt-3.5 flex items-center justify-between border-t border-dashed border-[#d7e2ea] pt-2.5 text-[8.5px] text-[#718096]">
-            <span>{"We don't compete. We Outwin."}</span>
-            <span>
-              هذه الوثيقة صادرة إلكترونياً وتعتبر معتمدة دون توقيع يدوي في حال وجود الختم الرقمي.
-            </span>
-          </div>
+          <p className="mt-2 w-full text-left text-[8.5px] text-[#718096]">
+            هذه الوثيقة صادرة إلكترونياً وتعتبر معتمدة دون توقيع يدوي في حال وجود الختم الرقمي.
+          </p>
         </div>
       </div>
     </div>

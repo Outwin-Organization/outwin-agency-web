@@ -2,14 +2,20 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "@/i18n/routing";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { useCurrentProfile } from "@/features/auth/hooks/useCurrentProfile";
 import { useInvoice, type InvoiceDetail } from "@/features/studio-admin/hooks/useInvoice";
 import { calculateInvoiceTotals } from "@/lib/studio-admin/invoice-totals";
+import {
+  buildInvoiceDraftPreview,
+  sanitizeInvoiceDraftItems,
+  type InvoiceDraftItem,
+  type InvoiceDraftPreview,
+} from "@/lib/studio-admin/invoice-draft-preview";
 import type { InvoiceStatus } from "@/lib/studio-admin/invoice-status";
 import { BookingStatusModal } from "@/components/studio/bookings/BookingStatusModal";
 
-type EditableItem = Pick<InvoiceDetail["items"][number], "item_key" | "item_name" | "item_description" | "unit"> & { quantity: number | ""; unit_price: number | ""; };
+type EditableItem = InvoiceDraftItem;
 
 type InvoiceDraftFormValues = {
   items: EditableItem[];
@@ -64,33 +70,31 @@ function invoiceFormDefaults(invoice: InvoiceDetail): InvoiceDraftFormValues {
   };
 }
 
-function sanitizedItems(items: EditableItem[]) {
-  return items.map((item) => ({
-    item_key: item.item_key,
-    item_name: item.item_name.trim(),
-    item_description: item.item_description?.trim() || null,
-    unit: item.unit?.trim() || null,
-    quantity: Math.max(0, Math.round(Number(item.quantity) || 0)),
-    unit_price: Math.max(0, Math.round(Number(item.unit_price) || 0)),
-  }));
-}
-
 const NEXT_STATUS: Partial<Record<InvoiceStatus, { status: InvoiceStatus; label: string }>> = {
   sent: { status: "awaiting_approval", label: "تحويل إلى انتظار الموافقة" },
   awaiting_approval: { status: "awaiting_payment", label: "اعتماد وانتظار الدفع" },
 };
 
-export function InvoiceDraftEditor({ invoice }: { invoice: InvoiceDetail }) {
+export function InvoiceDraftEditor({
+  invoice,
+  onPreviewChange,
+}: {
+  invoice: InvoiceDetail;
+  onPreviewChange?: (preview: InvoiceDraftPreview | null) => void;
+}) {
   const router = useRouter();
   const [statusModalOpen, setStatusModalOpen] = useState(false);
   const { canManageStudio, isLoading: isRoleLoading } = useCurrentProfile();
+  const isDraft = invoice.status === "draft";
+  const canMutate = canManageStudio;
+  const canEdit = canMutate && isDraft;
+  const canEditItems = canEdit;
   const { saveDraft, isSavingDraft, issueInvoice, isIssuing, updateStatus, isUpdatingStatus, voidAndReissue, isReissuing } = useInvoice(invoice.id);
   const {
     control,
     register,
     handleSubmit,
     reset,
-    watch,
     formState: { errors, isDirty, isSubmitting },
   } = useForm<InvoiceDraftFormValues>({
     defaultValues: invoiceFormDefaults(invoice),
@@ -102,10 +106,11 @@ export function InvoiceDraftEditor({ invoice }: { invoice: InvoiceDetail }) {
     reset(invoiceFormDefaults(invoice));
   }, [invoice, reset]);
 
-  const watchedItems = watch("items");
-  const watchedDiscountPercentage = watch("discountPercentage");
-  const watchedNotes = watch("notes");
+  const watchedItems = useWatch({ control, name: "items" });
+  const watchedDiscountPercentage = useWatch({ control, name: "discountPercentage" });
+  const watchedNotes = useWatch({ control, name: "notes" });
   const formItems = useMemo(() => watchedItems ?? EMPTY_ITEMS, [watchedItems]);
+  const nextTransition = NEXT_STATUS[invoice.status];
 
   const totals = useMemo(() => {
     const calculated = calculateInvoiceTotals({
@@ -116,18 +121,25 @@ export function InvoiceDraftEditor({ invoice }: { invoice: InvoiceDetail }) {
     return { ...calculated, remaining: calculated.amountRemaining };
   }, [formItems, invoice.amount_paid, watchedDiscountPercentage]);
 
-  const isDraft = invoice.status === "draft";
-  const nextTransition = NEXT_STATUS[invoice.status];
-  const canMutate = canManageStudio;
-  const canEdit = canMutate && isDraft;
-  const canEditItems = canEdit;
+  useEffect(() => {
+    if (!onPreviewChange) return;
+    if (!canEdit) {
+      onPreviewChange(null);
+      return;
+    }
+
+    onPreviewChange(
+      buildInvoiceDraftPreview(invoice, formItems, watchedDiscountPercentage, watchedNotes)
+    );
+  }, [canEdit, formItems, invoice, onPreviewChange, watchedDiscountPercentage, watchedNotes]);
+
   const isSaving = isSubmitting || isSavingDraft;
   const hasItems = formItems.length > 0;
   const bookingId = invoice.booking?.id;
   const money = (value: number) => Math.round(value).toLocaleString("ar-EG");
 
   const persistDraft = async (values: InvoiceDraftFormValues) => {
-    const items = sanitizedItems(values.items);
+    const items = sanitizeInvoiceDraftItems(values.items);
     if (!canEdit || items.length === 0 || items.some((item) => !item.item_name)) return false;
 
     await saveDraft({

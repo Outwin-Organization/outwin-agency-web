@@ -1,21 +1,32 @@
 ﻿"use client";
 
 import { SelectCard, StepHeading, FieldError } from "./BookingShared";
+import { SETUPS } from "@/features/studio/data";
 import useSetups from "@/features/studio-admin/hooks/useSetups";
-import {
-  findSetupByReference,
-  getSetupCode,
-  setupMatchesSession,
-} from "@/lib/booking/setup-catalog";
 
 export function Step3Setup({ form, setField, errors }) {
-  const { setups = [], isLoading, isError } = useSetups();
-  const selectedSession = form?.session || "";
-  const options = setups
-    .filter((setup) => setup.is_client_visible !== false)
-    .filter((setup) => setupMatchesSession(setup, selectedSession));
-
-  const selectedOption = findSetupByReference(options, form.setup);
+  const { setups = [] } = useSetups();
+  const catalogOptions = SETUPS.map((setup) => {
+    const catalogSetup = setups.find((item) => item.setup_key === setup.code);
+    return {
+      ...setup,
+      id: setup.code,
+      value: setup.code,
+      description: catalogSetup?.description,
+      thumbnail_url: catalogSetup?.thumbnail_url,
+    };
+  });
+  const customSetup = setups.find((setup) => setup.setup_key === "custom");
+  const options = [...catalogOptions, {
+    id: "custom",
+    code: "custom",
+    name: customSetup?.setup_name_ar || "سيت أب مخصص",
+    value: "custom",
+    icon: SETUPS[0].icon,
+    description: customSetup?.description,
+    thumbnail_url: customSetup?.thumbnail_url,
+  }];
+  const selectedOption = options.find((setup) => setup.value === form.setup) || null;
 
   return (
     <div>
@@ -26,22 +37,12 @@ export function Step3Setup({ form, setField, errors }) {
         subtitle="اختار الكود والاسم المناسبين لجلسة التصوير"
       />
       <div id="setup" tabIndex={-1} className="grid grid-cols-1 sm:grid-cols-2 gap-4 outline-none">
-        {isLoading && [0, 1].map((item) => (
-          <div key={item} className="h-56 rounded-2xl border border-white/10 bg-white/5 animate-pulse" />
-        ))}
-        {isError && !isLoading && (
-          <p role="alert" className="col-span-full rounded-2xl border border-red-400/30 bg-red-400/10 p-6 text-center text-sm text-red-200">
-            تعذر تحميل بيانات السيت أب حالياً. حاول مرة أخرى بعد قليل.
-          </p>
-        )}
-        {!isLoading && options.map((setup) => {
-          const setupCode = getSetupCode(options, setup.id) || setup.setup_key;
-
+        {options.map((setup) => {
           return (
             <SelectCard
               key={setup.id}
               selected={selectedOption?.id === setup.id}
-              onClick={() => setField("setup", setup.id)}
+              onClick={() => setField("setup", setup.value)}
               className="h-full"
               aria-pressed={selectedOption?.id === setup.id}
             >
@@ -50,19 +51,19 @@ export function Step3Setup({ form, setField, errors }) {
                   {setup.thumbnail_url ? (
                     <img
                       src={setup.thumbnail_url}
-                      alt={setup.setup_name_ar}
+                      alt={setup.name}
                       className="h-full w-full object-cover"
                       loading="lazy"
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center bg-[linear-gradient(135deg,#12313b,#1d5660)]">
-                      <span className="text-2xl font-black tracking-widest text-white/70">{setupCode}</span>
+                      <span className="text-2xl font-black tracking-widest text-white/70">{setup.code}</span>
                     </div>
                   )}
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-sm font-bold text-white">{setup.setup_name_ar}</h3>
-                  <span className="shrink-0 rounded bg-white/10 px-2 py-1 font-mono text-xs text-[var(--color-accent)]">{setupCode}</span>
+                  <h3 className="text-sm font-bold text-white">{setup.name}</h3>
+                  <span className="shrink-0 rounded bg-white/10 px-2 py-1 font-mono text-xs text-[var(--color-accent)]">{setup.code}</span>
                 </div>
                 {setup.description && <p className="text-xs leading-relaxed text-white/50">{setup.description}</p>}
               </div>
@@ -70,11 +71,6 @@ export function Step3Setup({ form, setField, errors }) {
           );
         })}
       </div>
-      {!isLoading && options.length === 0 && (
-        <p className="mt-4 rounded-2xl border border-white/10 bg-white/5 p-6 text-center text-sm text-white/55">
-          لا توجد سيت أب متوافقة، اختر Custom لتجهيز سيت أب مخصص.
-        </p>
-      )}
       <FieldError message={errors?.setup?.message} />
     </div>
   );

@@ -340,8 +340,7 @@ export function getSessionOption(key: string, serviceKey: string, spaceKey: stri
 }
 
 /**
- * Enrich sessions with prices from price_config
- * Call this on the server-side to populate real-time prices
+ * Enrich sessions with names and prices from the current price_config data.
  */
 export function enrichSessionsWithPrices(
   sessions: SessionOption[],

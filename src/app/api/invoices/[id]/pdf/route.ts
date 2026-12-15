@@ -5,6 +5,8 @@ import chromium from "@sparticuz/chromium";
 import { fetchUser } from "@/lib/supabase/services/auth/user/fetch-user.service";
 import { fetchProfile } from "@/lib/supabase/services/auth/user/fetch-profile.service";
 import { canAccessStudioDashboard } from "@/lib/studio-admin/permissions";
+import { getInvoiceDownloadFileName } from "@/lib/studio-admin/invoice-file-name";
+import { getInvoicePrintPageStyles } from "@/lib/studio-admin/invoice-print-page-size";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -71,7 +73,23 @@ export async function GET(
 
         const cookieHeader = request.headers.get("cookie");
         if (cookieHeader) {
-            await page.setExtraHTTPHeaders({ cookie: cookieHeader });
+            const cookies = cookieHeader.split(";").reduce<
+                Array<{ name: string; value: string; url: string }>
+            >((items, part) => {
+                const separatorIndex = part.indexOf("=");
+                if (separatorIndex < 1) return items;
+
+                items.push({
+                    name: part.slice(0, separatorIndex).trim(),
+                    value: part.slice(separatorIndex + 1).trim(),
+                    url: `${protocol}://${host}`,
+                });
+                return items;
+            }, []);
+
+            if (cookies.length > 0) {
+                await page.setCookie(...cookies);
+            }
         }
 
         await page.emulateMediaType("print");
@@ -91,6 +109,15 @@ export async function GET(
                 `Invoice not rendered: requested ${printUrl}, landed on ${page.url()} (HTTP ${res?.status()}, title "${await page.title()}"): ${(await page.evaluate(() => document.body?.innerText ?? "")).slice(0, 600)}`
             );
         }
+
+        const customerName = await page.$eval(
+            "#printable-invoice",
+            (element) => element.getAttribute("data-customer-name") ?? "",
+        );
+        const downloadFileName = getInvoiceDownloadFileName(
+            [customerName],
+            `invoice-${invoiceId}`,
+        );
 
         await page.evaluate(async () => {
             if ("fonts" in document) {
@@ -134,8 +161,24 @@ export async function GET(
             window.scrollTo(0, 0);
         });
 
+        const pageHeights = await page.evaluate(() => {
+            const firstPage = document.querySelector(".invoice-first-page");
+            const termsPage = document.querySelector(".invoice-terms-page");
+            if (!firstPage || !termsPage) {
+                throw new Error("Invoice print pages were not found");
+            }
+            return {
+                firstPage: firstPage.getBoundingClientRect().height,
+                termsPage: termsPage.getBoundingClientRect().height,
+            };
+        });
+        await page.addStyleTag({
+            content: getInvoicePrintPageStyles(pageHeights.firstPage, pageHeights.termsPage),
+        });
+
         const pdf = await page.pdf({
             format: "A4",
+            pageRanges: "1-2",
             printBackground: true,
             preferCSSPageSize: true,
             displayHeaderFooter: false,
@@ -150,7 +193,7 @@ export async function GET(
         return new NextResponse(Buffer.from(pdf), {
             headers: {
                 "Content-Type": "application/pdf",
-                "Content-Disposition": `attachment; filename="invoice-${invoiceId}.pdf"`,
+                "Content-Disposition": `attachment; filename="invoice-${invoiceId}.pdf"; filename*=UTF-8''${encodeURIComponent(`${downloadFileName}.pdf`)}`,
                 "Content-Length": String(pdf.length),
                 "Cache-Control": "no-store",
             },

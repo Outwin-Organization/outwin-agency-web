@@ -26,6 +26,7 @@ import getBlockedSlotsForDate from "@/lib/supabase/services/booking/get-blocked-
 import { getSessionOption } from "@/lib/booking/session-catalog";
 import { getSessionPriceConfigKey, getPhotographerPriceKey } from "@/lib/booking/session-price-mapping";
 import { resolveBookingCatalog } from "@/lib/supabase/services/booking/booking-catalog.service";
+import { getBookingSetupLabel } from "@/lib/booking/setup-options";
 import { calculateTotalPrice } from "@/lib/utils/functions/price-calculator";
 import {
     createBooking,
@@ -224,7 +225,7 @@ export async function createPublicBookingAction(values: unknown) {
                 setupId: resolvedCatalog.setup?.id,
                 spaceLabel: resolvedCatalog.space?.label ?? "تصوير خارجي",
                 serviceLabel: resolvedCatalog.service?.label,
-                setupLabel: resolvedCatalog.setup?.label,
+                setupLabel: getBookingSetupLabel(input.setup) ?? resolvedCatalog.setup?.label,
                 setupCode: resolvedCatalog.setup?.key,
             }
         );

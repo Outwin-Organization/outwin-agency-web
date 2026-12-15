@@ -1,10 +1,12 @@
 "use client";
 
 import { use, useEffect, useRef, useState } from "react";
-import { downloadInvoiceAsPdf } from "@/lib/download-invoice";
+import { downloadInvoiceAsPdf, printInvoicePdf } from "@/lib/download-invoice";
+import { getInvoiceDownloadFileName } from "@/lib/studio-admin/invoice-file-name";
 import { useInvoice, type InvoiceDetail } from "@/features/studio-admin/hooks/useInvoice";
 import { useInvoices } from "@/features/studio-admin/hooks/useInvoices";
 import { InvoiceDraftEditor } from "@/features/studio-admin/components/InvoiceDraftEditor";
+import type { InvoiceDraftPreview } from "@/lib/studio-admin/invoice-draft-preview";
 import { toast } from "sonner";
 import { useRouter } from "@/i18n/navigation";
 import { useCurrentProfile } from "@/features/auth/hooks/useCurrentProfile";
@@ -29,6 +31,7 @@ export default function InvoicePreviewPage({
     const regenerationStarted = useRef<string | null>(null);
 
     const [isDownloading, setIsDownloading] = useState(false);
+    const [draftPreview, setDraftPreview] = useState<InvoiceDraftPreview | null>(null);
     const containerId = "printable-invoice";
 
     useEffect(() => {
@@ -66,6 +69,8 @@ export default function InvoicePreviewPage({
         );
     }
 
+    const previewInvoice = draftPreview ? { ...invoice, ...draftPreview } : invoice;
+
     const handleDownload = async () => {
         if (!invoice?.id || isDownloading) return;
 
@@ -75,7 +80,14 @@ export default function InvoicePreviewPage({
         try {
             await downloadInvoiceAsPdf(
                 String(invoice.id),
-                invoice?.invoice_number ?? `invoice-${invoice?.id}`
+                getInvoiceDownloadFileName(
+                    [
+                        invoice.booking?.customer_name,
+                        invoice.customer?.registered_full_name,
+                        invoice.customer?.full_name,
+                    ],
+                    invoice.invoice_number || `invoice-${invoice.id}`,
+                ),
             );
             toast.success("تم تنزيل الفاتورة بنجاح", { id: toastId });
         } catch (error) {
@@ -88,8 +100,13 @@ export default function InvoicePreviewPage({
         }
     };
 
-    const handlePrint = () => {
-        window.print();
+    const handlePrint = async () => {
+        try {
+            await printInvoicePdf(String(invoice.id));
+        } catch (error) {
+            console.error("Failed to prepare invoice for printing:", error);
+            toast.error("حدث خطأ أثناء تجهيز الفاتورة للطباعة");
+        }
     };
 
     const handleSendWhatsapp = () => {
@@ -185,6 +202,7 @@ export default function InvoicePreviewPage({
             page-break-inside: avoid !important;
             break-inside: avoid !important;
           }
+
         }
       `}</style>
 
@@ -202,11 +220,13 @@ export default function InvoicePreviewPage({
                             معاينة الفاتورة
                         </div>
                     </div>
-                    {canManageStudio && <InvoiceDraftEditor invoice={invoice} />}
+                    {canManageStudio && (
+                        <InvoiceDraftEditor invoice={invoice} onPreviewChange={setDraftPreview} />
+                    )}
                     <section className="flex-1 w-full min-w-0 bg-[#051824] rounded-2xl border border-[#102a3a] p-6 overflow-y-auto max-h-[calc(100vh-3rem)] flex justify-center items-start scrollbar-thin scrollbar-thumb-[#102a3a] scrollbar-track-transparent">
                         <div className="py-4">
                             <InvoicePrintTemplate
-                                invoice={invoice}
+                                invoice={previewInvoice}
                                 containerId={containerId}
                             />
                         </div>
@@ -214,7 +234,7 @@ export default function InvoicePreviewPage({
                 </div>
 
                 <InvoiceSidebar
-                    invoice={invoice}
+                    invoice={previewInvoice}
                     isDownloading={isDownloading}
                     onPrint={handlePrint}
                     onDownload={handleDownload}
