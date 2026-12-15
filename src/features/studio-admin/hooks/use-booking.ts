@@ -24,6 +24,8 @@ function useBooking() {
     const bookingsQuery = useQuery({
         queryKey: BOOKINGS_QUERY_KEY,
         queryFn: () => fetchAllBookings(supabase),
+        refetchOnMount: "always",
+        refetchOnWindowFocus: true,
     });
 
     const invalidateBookings = () => {

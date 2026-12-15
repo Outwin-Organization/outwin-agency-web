@@ -75,8 +75,12 @@ export async function fetchBookingDetailAction(bookingId: string) {
 export async function fetchSlotAvailabilityAction(space: unknown, date: unknown) {
   const spaceId = z.string().trim().min(1).max(100).parse(space);
   const bookingDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(date);
-  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    throw new Error("تعذر تحميل المواعيد المتاحة حالياً.");
+  const missingSupabaseConfig = [
+    !process.env.NEXT_PUBLIC_SUPABASE_URL && "NEXT_PUBLIC_SUPABASE_URL",
+    !process.env.SUPABASE_SERVICE_ROLE_KEY && "SUPABASE_SERVICE_ROLE_KEY",
+  ].filter(Boolean);
+  if (missingSupabaseConfig.length > 0) {
+    throw new Error(`إعداد الخادم ناقص: ${missingSupabaseConfig.join(" و ")}`);
   }
   return fetchSlotAvailability(createServiceClient(), spaceId, bookingDate);
 }

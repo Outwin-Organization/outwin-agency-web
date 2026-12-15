@@ -1,15 +1,13 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { createClient } from "@/lib/supabase/client";
-import fetchAllPriceConfigs from "@/lib/supabase/services/prices/fetch-all-price-configs.service";
 import type { UpdatePriceConfigInput } from "@/lib/schemas/price-config.schema";
 import { deletePriceConfigAction, syncRequiredPriceConfigsAction, updatePriceConfigAction } from "../actions/price_config";
-
-export const PRICE_CONFIGS_QUERY_KEY = ["price-configs"] as const;
+import { PRICE_CONFIGS_QUERY_KEY, usePriceConfigQuery } from "./use-price-config-query";
 
 export function usePriceConfigs() {
     const queryClient = useQueryClient();
+    const priceConfigsQuery = usePriceConfigQuery();
 
     const invalidateCatalogDependents = () => {
         for (const queryKey of [
@@ -24,16 +22,7 @@ export function usePriceConfigs() {
         ]) queryClient.invalidateQueries({ queryKey });
     };
 
-    // 1. Fetch Query
-    const priceConfigsQuery = useQuery({
-        queryKey: PRICE_CONFIGS_QUERY_KEY,
-        queryFn: async () => {
-            const supabase = createClient();
-            return await fetchAllPriceConfigs(supabase);
-        },
-    });
-
-    // 2. Update Mutation
+    // 1. Update Mutation
     const updatePriceConfigMutation = useMutation({
         mutationFn: (input: UpdatePriceConfigInput) => updatePriceConfigAction(input),
         onSuccess: () => {
@@ -41,7 +30,7 @@ export function usePriceConfigs() {
         },
     });
 
-    // 3. Delete Mutation
+    // 2. Delete Mutation
     const deletePriceConfigMutation = useMutation({
         mutationFn: (id: string) => deletePriceConfigAction(id),
         onSuccess: () => {
@@ -49,7 +38,7 @@ export function usePriceConfigs() {
         },
     });
 
-    // 4. Sync Required Mutation
+    // 3. Sync Required Mutation
     const syncRequiredConfigsMutation = useMutation({
         mutationFn: () => syncRequiredPriceConfigsAction(),
         onSuccess: () => {

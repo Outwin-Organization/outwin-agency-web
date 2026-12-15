@@ -16,7 +16,7 @@ export default async function Page({
 
     return (
         <div className="flex justify-center">
-            {autoprint !== "0" && <PrintTrigger />}
+            {autoprint !== "0" && <PrintTrigger invoiceId={String(invoice.id)} />}
 
             <InvoicePrintTemplate
                 invoice={invoice}

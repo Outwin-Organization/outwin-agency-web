@@ -1,19 +1,22 @@
 import type { ReactNode } from "react";
 import type { Style } from "@react-pdf/types";
-import { Document, Font, Page, StyleSheet, Text as ReactPdfText, View, pdf } from "@react-pdf/renderer";
+import { Document, Font, Image, Page, StyleSheet, Text as ReactPdfText, View, pdf } from "@react-pdf/renderer";
 import { disableHyphenation, registerRTLFont, smartWrap } from "react-pdf-rtl";
 import type { InvoiceDetail } from "@/features/studio-admin/hooks/useInvoice";
 import { invoiceCompanyConfig } from "@/lib/studio-admin/invoice-company-config";
+import { getInvoiceLocationDetails } from "@/lib/studio-admin/invoice-location-display";
 import {
-  formatSpaceDisplay,
-  formatSetupDisplay,
-  invoiceItemDetails,
   invoiceItemTitle,
   invoiceItemUnit,
   invoiceItemUnitPrice,
 } from "@/lib/studio-admin/invoice-item-display";
-import { formatOutdoorLocation } from "@/lib/studio-admin/outdoor-location";
 import { INVOICE_TERMS } from "@/lib/studio-admin/invoice-terms";
+import {
+  INVOICE_PAYMENT_CLOSING,
+  INVOICE_PAYMENT_INSTRUCTIONS,
+  INVOICE_PAYMENT_METHODS,
+  INVOICE_PAYMENT_POWERED_BY,
+} from "@/lib/studio-admin/invoice-payment-details";
 import {
   buildBookingRequirementsSummary,
   readBookingRequirementsSnapshot,
@@ -163,6 +166,9 @@ const styles = StyleSheet.create({
   header: { backgroundColor: "#001522", borderRadius: 8, padding: 18, color: "#cbe6fc", marginBottom: 18 },
   headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
   brand: { fontFamily: "ClashDisplay", fontSize: 21, fontWeight: 700, textAlign: "right" },
+  brandLogo: { width: 105, height: 34, objectFit: "contain" },
+  footerLogoContainer: { width: 125, borderRadius: 8, padding: 0, marginBottom: 12 },
+  footerLogo: { width: 128, height: 44, objectFit: "contain" },
   titleAr: { fontSize: 23, fontWeight: 700, textAlign: "right" },
   accent: { color: "#69d7da" },
   smallMuted: { fontSize: 8.5, color: "#bcc9c9", textAlign: "right", marginTop: 3 },
@@ -170,6 +176,10 @@ const styles = StyleSheet.create({
   darkCard: { flex: 1, minHeight: 47, backgroundColor: "#112d3d", borderRadius: 12, padding: 9 },
   darkLabel: { color: "#cbe6fc", fontSize: 8, fontWeight: 700, textAlign: "right" },
   darkValue: { color: "#ffffff", fontSize: 10, fontWeight: 700, textAlign: "right", marginTop: 5 },
+  darkValueRow: { flexDirection: "row-reverse", justifyContent: "space-between", marginTop: 5 },
+  darkValuePart: { color: "#ffffff", fontSize: 9, fontWeight: 700, flex: 1 },
+  darkValueLeft: { textAlign: "left" },
+  darkValueRight: { textAlign: "right" },
   sectionRow: { flexDirection: "row", gap: 12, marginBottom: 12 },
   sectionHalf: { flex: 1, gap: 6 },
   infoCell: { backgroundColor: "#ffffff", borderRadius: 8, borderColor: "#d7e2ea", borderWidth: 1, padding: 8 },
@@ -194,11 +204,28 @@ const styles = StyleSheet.create({
   termTitle: { fontSize: 8.2, fontWeight: 700, textAlign: "right", color: "#1f2937", marginBottom: 2 },
   termBody: { fontSize: 7.2, lineHeight: 1.6, textAlign: "right", color: "#1f2937" },
   termNote: { fontSize: 6.8, lineHeight: 1.6, textAlign: "right", color: "#4b5563", marginTop: 2 },
-  footerRow: { flexDirection: "row", gap: 16, marginTop: 18 },
-  footerHalf: { flex: 1 },
-  footerBrand: { color: "#69d7da", fontSize: 16, fontWeight: 700, textAlign: "right", marginBottom: 4 },
-  footerText: { color: "#102433", fontSize: 8, textAlign: "right", marginBottom: 3 },
-  closing: { color: "#5b6c78", fontSize: 8, textAlign: "right", marginTop: 18 },
+  paymentContainer: { marginTop: 12, borderColor: "#d1d5db", borderWidth: 1, backgroundColor: "#ffffff", padding: 9, borderRadius: 6 },
+  paymentHeader: { borderBottomColor: "#e5e7eb", borderBottomWidth: 1, paddingBottom: 5, marginBottom: 7 },
+  paymentTitle: { fontSize: 11, fontWeight: 700, textAlign: "center", color: "#102433" },
+  paymentSubtitle: { fontFamily: "ClashDisplay", fontSize: 7, color: "#6b7280", textAlign: "center", marginTop: 2 },
+  paymentGrid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 6 },
+  paymentCard: { width: "49%", borderColor: "#d7e2ea", borderWidth: 1, backgroundColor: "#f8fafc", padding: 6, borderRadius: 5 },
+  paymentMethodTitle: { fontSize: 7.5, fontWeight: 700, textAlign: "right", color: "#0B1E28", marginBottom: 3 },
+  paymentDetail: { flexDirection: "row-reverse", alignItems: "flex-start", marginTop: 2 },
+  paymentLabel: { width: "43%", fontSize: 6.2, textAlign: "right", color: "#5b6c78" },
+  paymentValue: { width: "57%", paddingLeft: 3, fontSize: 7, fontWeight: 600, textAlign: "left", color: "#102433" },
+  paymentInstructions: { marginTop: 7, padding: 6, borderRadius: 4, backgroundColor: "#e8fbfc" },
+  paymentInstructionsTitle: { fontSize: 7.5, fontWeight: 700, textAlign: "right", color: "#102433", marginBottom: 3 },
+  paymentInstruction: { fontSize: 6.5, lineHeight: 1.45, textAlign: "right", color: "#334155", marginTop: 1 },
+  paymentClosing: { fontSize: 7, fontWeight: 700, textAlign: "center", color: "#102433", marginTop: 5 },
+  paymentPoweredBy: { fontFamily: "ClashDisplay", fontSize: 6.5, textAlign: "center", color: "#6b7280", marginTop: 2 },
+  footerRow: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "flex-end", gap: 16, marginTop: 18, paddingTop: 12, borderTopColor: "#d7e2ea", borderTopWidth: 1 },
+  footerHalf: { width: "50%", flexGrow: 0 },
+  footerText: { color: "#102433", fontSize: 8, textAlign: "right", marginBottom: 6 },
+  footerStampArea: { width: "50%", alignItems: "center", justifyContent: "center" },
+  footerStampLabel: { color: "#102433", fontSize: 8, fontWeight: 700, textAlign: "center", marginBottom: 4 },
+  footerStamp: { width: 105, height: 105, objectFit: "contain" },
+  closing: { color: "#718096", fontSize: 8, textAlign: "left", marginTop: 2 },
 });
 
 function money(amount: number) {
@@ -215,18 +242,6 @@ function sessionText(invoice: InvoiceDetail) {
     || getSessionName(invoice?.booking?.session_key) || "-";
 }
 
-function spaceText(invoice: InvoiceDetail) {
-  const outdoorLocation = invoice.booking ? formatOutdoorLocation(invoice.booking) : null;
-  if (outdoorLocation) return outdoorLocation;
-  const summary = invoice?.booking
-    ? buildBookingRequirementsSummary(readBookingRequirementsSnapshot(invoice.booking))
-    : null;
-  const space = invoice?.booking?.space_name || formatSpaceDisplay(invoice?.booking?.space_type);
-  const setupSource = summary?.setupLabel || invoice?.booking?.setup_name || invoice?.booking?.setup_type;
-  const setup = setupSource ? formatSetupDisplay(setupSource) : "";
-  return [space, setup].filter(Boolean).join(" / ") || "استوديو";
-}
-
 function quantityText(quantity: number) {
   return Number.isInteger(quantity) ? String(quantity) : quantity.toFixed(0);
 }
@@ -237,6 +252,27 @@ function invoiceTime(invoice: InvoiceDetail) {
     return new Intl.DateTimeFormat("ar-EG", { hour: "2-digit", minute: "2-digit" }).format(new Date(invoice.created_at));
   } catch {
     return "-";
+  }
+}
+
+function confirmationDetails(invoice: InvoiceDetail) {
+  if (invoice?.booking?.booking_statuses?.status_key !== "confirmed" || !invoice?.booking?.updated_at) return null;
+  try {
+    const confirmedAt = new Date(invoice.booking.updated_at);
+    if (Number.isNaN(confirmedAt.getTime())) return null;
+    return {
+      date: new Intl.DateTimeFormat("ar-EG", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      }).format(confirmedAt),
+      time: new Intl.DateTimeFormat("ar-EG", {
+      hour: "2-digit",
+      minute: "2-digit",
+      }).format(confirmedAt),
+    };
+  } catch {
+    return null;
   }
 }
 
@@ -269,6 +305,18 @@ function DarkInfoCell({ label, value }: { label: string; value: string }) {
   );
 }
 
+function ConfirmationInfoCell({ date, time }: { date: string; time: string }) {
+  return (
+    <View style={styles.darkCard}>
+      <PdfText style={styles.darkLabel}>{"تأكيد الحجز"}</PdfText>
+      <View style={styles.darkValueRow}>
+        <PdfText style={[styles.darkValuePart, styles.darkValueRight]}>{date}</PdfText>
+        <PdfText style={[styles.darkValuePart, styles.darkValueLeft]}>{time}</PdfText>
+      </View>
+    </View>
+  );
+}
+
 function InvoiceTable({ invoice }: { invoice: InvoiceDetail }) {
   const rows = (Array.isArray(invoice?.items) ? [...invoice.items] : [])
     .sort((firstItem, secondItem) => firstItem.sort_order - secondItem.sort_order)
@@ -283,11 +331,10 @@ function InvoiceTable({ invoice }: { invoice: InvoiceDetail }) {
     <View style={styles.table}>
       <View style={[styles.row, styles.tableHeader]}>
         <PdfText style={[styles.headerCell, { width: "6%" }]}>{"م"}</PdfText>
-        <PdfText style={[styles.headerCell, { width: "32%", textAlign: "right" }]}>{"البند / الخدمة"}</PdfText>
+        <PdfText style={[styles.headerCell, { width: "34%", textAlign: "right" }]}>{"البند / الخدمة"}</PdfText>
         <PdfText style={[styles.headerCell, { width: "18%" }]}>{"النوع / الوحدة"}</PdfText>
-        <PdfText style={[styles.headerCell, { width: "8%" }]}>{"الكمية"}</PdfText>
-        <PdfText style={[styles.headerCell, { width: "14%" }]}>{"سعر الوحدة"}</PdfText>
-        <PdfText style={[styles.headerCell, { width: "8%" }]}>{"العملة"}</PdfText>
+        <PdfText style={[styles.headerCell, { width: "10%" }]}>{"الكمية"}</PdfText>
+        <PdfText style={[styles.headerCell, { width: "18%" }]}>{"سعر الوحدة"}</PdfText>
         <PdfText style={[styles.headerCell, { width: "14%" }]}>{"الإجمالي"}</PdfText>
       </View>
       {rows.map((invoiceItem, index) => {
@@ -300,14 +347,12 @@ function InvoiceTable({ invoice }: { invoice: InvoiceDetail }) {
         return (
           <View key={rowKey} wrap={false} style={[styles.row, { backgroundColor: index % 2 ? "#f8fafc" : "#ffffff" }]}>
             <PdfText style={[styles.cell, { width: "6%", textAlign: "center" }]}>{String(index + 1)}</PdfText>
-            <View style={{ width: "32%" }}>
+            <View style={{ width: "34%" }}>
               <PdfText style={[styles.cell, { borderLeftWidth: 0, fontWeight: 600 }]}>{invoiceItemTitle(invoiceItem)}</PdfText>
-              {invoiceItemDetails(invoiceItem) ? <PdfText style={[styles.cell, { borderLeftWidth: 0, fontSize: 7, color: "#718096", paddingTop: 0 }]}>{invoiceItemDetails(invoiceItem)}</PdfText> : null}
             </View>
             <PdfText style={[styles.cell, { width: "18%", textAlign: "center" }]}>{invoiceItemUnit(invoiceItem.unit)}</PdfText>
-            <PdfText style={[styles.cell, { width: "8%", textAlign: "center" }]}>{quantityText(quantity)}</PdfText>
-            <PdfText style={[styles.cell, { width: "14%", textAlign: "center" }]}>{invoiceItemUnitPrice(invoiceItem)}</PdfText>
-            <PdfText style={[styles.cell, { width: "8%", textAlign: "center" }]}>جنيه</PdfText>
+            <PdfText style={[styles.cell, { width: "10%", textAlign: "center" }]}>{quantityText(quantity)}</PdfText>
+            <PdfText style={[styles.cell, { width: "18%", textAlign: "center" }]}>{invoiceItemUnitPrice(invoiceItem)}</PdfText>
             <PdfText style={[styles.cell, { width: "14%", textAlign: "center" }]}>{totalPrice.toFixed(0)}</PdfText>
           </View>
         );
@@ -325,8 +370,16 @@ function TotalsBlock({ invoice }: { invoice: InvoiceDetail }) {
     : Number(invoice?.total_amount || 0);
   const discountPercent = subtotal > 0 ? (discountAmount / subtotal) * 100 : 0;
   const showPaymentSummary = invoice?.payment_status_key === "partial" || invoice?.payment_status_key === "paid";
-  const invoiceItems = Array.isArray(invoice?.items) ? invoice.items : [];
-  const notes = invoice.notes || invoiceItems.map((invoiceItem) => invoiceItem?.item_description).filter(Boolean).join("، ") || "-";
+  const summary = invoice.booking
+    ? buildBookingRequirementsSummary(readBookingRequirementsSnapshot(invoice.booking))
+    : null;
+  const summaryNotes =
+    summary?.lines
+      ?.filter((line) => line.key !== "session_details")
+      .map((line) => `${line.label}: ${line.value}${line.priceText ? ` - ${line.priceText}` : ""}`)
+      ?? [];
+  const notes = invoice.notes?.trim()
+    || (summaryNotes.length > 0 ? summaryNotes.join("، ") : "-");
 
   return (
     <View style={styles.totalsRow}>
@@ -369,6 +422,11 @@ function InvoiceDocument({ invoice }: { invoice: InvoiceDetail }) {
   const paymentStatus = statusText(paymentStatusKey);
   const bookingStatus = getBookingStatusConfig(invoice?.booking?.booking_statuses?.status_key ?? "pending");
   const customer = invoice?.customer ?? { full_name: "عميل غير محدد", whatsapp_number: "", email: null };
+  const confirmation = confirmationDetails(invoice);
+  const bookingSummary = invoice.booking
+    ? buildBookingRequirementsSummary(readBookingRequirementsSnapshot(invoice.booking))
+    : null;
+  const locationDetails = getInvoiceLocationDetails(invoice.booking, bookingSummary?.setupLabel);
 
   return (
     <Document title={invoice?.invoice_number || "Invoice"} author={invoiceCompanyConfig?.englishName || "Outwin"} language="ar">
@@ -377,11 +435,11 @@ function InvoiceDocument({ invoice }: { invoice: InvoiceDetail }) {
         <View style={styles.header}>
           <View style={styles.headerRow}>
             <View>
-              <PdfText style={styles.brand}>{invoiceCompanyConfig?.englishName || "Outwin Studio"}</PdfText>
+              <Image src="/assets/main-studio-logo.png" style={styles.brandLogo} />
               <PdfText style={styles.smallMuted}>{invoiceCompanyConfig?.website || ""}</PdfText>
             </View>
             <View>
-              <PdfText style={styles.titleAr}>{"فاتورة محددة"}</PdfText>
+              <PdfText style={styles.titleAr}>{"فاتورة خدمات"}</PdfText>
               <PdfText style={styles.smallMuted}>{`رقم الفاتورة: ${invoice?.invoice_number || "-"}`}</PdfText>
             </View>
           </View>
@@ -391,6 +449,9 @@ function InvoiceDocument({ invoice }: { invoice: InvoiceDetail }) {
           <DarkInfoCell label="حالة الفاتورة" value={bookingStatus.label || paymentStatus} />
           <DarkInfoCell label="تاريخ الفاتورة" value={bookingDate(invoice)} />
           <DarkInfoCell label="وقت الفاتورة" value={invoiceTime(invoice)} />
+          {confirmation ? (
+            <ConfirmationInfoCell date={confirmation.date} time={confirmation.time} />
+          ) : null}
         </View>
 
         <View style={styles.sectionRow}>
@@ -398,11 +459,12 @@ function InvoiceDocument({ invoice }: { invoice: InvoiceDetail }) {
             <InfoCell label="اسم العميل" value={customer.full_name || "عميل غير محدد"} />
             <InfoCell label="رقم الواتساب" value={customer.whatsapp_number || "-"} />
             <InfoCell label="البريد الإلكتروني" value={customer.email || "-"} />
+            <InfoCell label="تاريخ الجلسة" value={bookingDate(invoice)} />
           </View>
           <View style={styles.sectionHalf}>
-            <InfoCell label="المساحة / القاعة" value={spaceText(invoice)} />
+            <InfoCell label="الاسم" value={locationDetails.name} />
+            {locationDetails.type ? <InfoCell label="النوع" value={locationDetails.type} /> : null}
             <InfoCell label="الباقة المختارة" value={sessionText(invoice)} />
-            <InfoCell label="تاريخ الجلسة" value={bookingDate(invoice)} />
             <InfoCell label="حالة الحجز" value={bookingStatus.label} />
           </View >
         </View >
@@ -426,18 +488,51 @@ function InvoiceDocument({ invoice }: { invoice: InvoiceDetail }) {
           ))}
         </View>
 
+        <View style={styles.paymentContainer}>
+          <View style={styles.paymentHeader}>
+            <PdfText style={styles.paymentTitle}>{"بيانات الدفع"}</PdfText>
+            <PdfText style={styles.paymentSubtitle}>PAYMENT DETAILS</PdfText>
+          </View>
+          <View style={styles.paymentGrid}>
+            {INVOICE_PAYMENT_METHODS.map((method) => (
+              <View key={method.title} style={styles.paymentCard}>
+                <PdfText style={styles.paymentMethodTitle}>{method.title}</PdfText>
+                {method.details.map((detail) => (
+                  <View key={detail.label} style={styles.paymentDetail}>
+                    <PdfText style={styles.paymentLabel}>{detail.label}</PdfText>
+                    <PdfText style={styles.paymentValue}>{detail.value}</PdfText>
+                  </View>
+                ))}
+              </View>
+            ))}
+          </View>
+          <View style={styles.paymentInstructions}>
+            <PdfText style={styles.paymentInstructionsTitle}>{"تعليمات تأكيد الدفع | PAYMENT INSTRUCTIONS"}</PdfText>
+            {INVOICE_PAYMENT_INSTRUCTIONS.map((instruction) => (
+              <PdfText key={instruction} style={styles.paymentInstruction}>{instruction}</PdfText>
+            ))}
+          </View>
+          <PdfText style={styles.paymentClosing}>{INVOICE_PAYMENT_CLOSING}</PdfText>
+          <PdfText style={styles.paymentPoweredBy}>{INVOICE_PAYMENT_POWERED_BY}</PdfText>
+        </View>
+
         <View style={styles.footerRow}>
           <View style={styles.footerHalf}>
-            <PdfText style={styles.footerBrand}>{invoiceCompanyConfig?.englishName || "Outwin"}</PdfText>
+            <View style={styles.footerLogoContainer}>
+              <Image src="/assets/studio-logo-footer.png" style={styles.footerLogo} />
+            </View>
             <PdfText style={styles.footerText}>{invoiceCompanyConfig?.website || "-"}</PdfText>
             <PdfText style={styles.footerText}>{invoiceCompanyConfig?.email || "-"}</PdfText>
             <PdfText style={styles.footerText}>{invoiceCompanyConfig?.phone || "-"}</PdfText>
             <PdfText style={styles.footerText}>{`السجل التجاري: ${invoiceCompanyConfig?.commercial_registration || "-"}`}</PdfText>
           </View>
+          <View style={styles.footerStampArea}>
+            <PdfText style={styles.footerStampLabel}>{"توقيع المسؤول والختم الرسمي"}</PdfText>
+            <Image src="/outwin-agency-stamp.png" style={styles.footerStamp} />
+          </View>
         </View >
-
         <PdfText style={styles.closing}>
-          {`We don't compete. We Outwin.\nشكراً لاختياركم Outwin Studio.\nهذه الفاتورة صادرة إلكترونياً بواسطة نظام Outwin Studio.`}
+          {"هذه الوثيقة صادرة إلكترونياً وتعتبر معتمدة دون توقيع يدوي في حال وجود الختم الرقمي."}
         </PdfText>
       </Page >
     </Document >

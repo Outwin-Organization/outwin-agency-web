@@ -1,4 +1,10 @@
 import { INVOICE_TERMS } from "@/lib/studio-admin/invoice-terms";
+import {
+  INVOICE_PAYMENT_CLOSING,
+  INVOICE_PAYMENT_INSTRUCTIONS,
+  INVOICE_PAYMENT_METHODS,
+  INVOICE_PAYMENT_POWERED_BY,
+} from "@/lib/studio-admin/invoice-payment-details";
 
 describe("invoice terms content", () => {
   it("preserves all eight approved articles and the postponement note", () => {
@@ -37,5 +43,26 @@ describe("invoice terms content", () => {
         body: "تخضع هذه الشروط والأحكام للقانون المصري. تختص محاكم دمياط وحدها بالنظر في أي نزاع. يُشجَّع الطرفان على التسوية الودية قبل اللجوء للقضاء.",
       },
     ]);
+  });
+
+  it("includes the supplied payment methods and confirmation instructions", () => {
+    const paymentText = INVOICE_PAYMENT_METHODS.flatMap((method) => [
+      method.title,
+      ...method.details.flatMap(({ label, value }) => [label, value]),
+    ]);
+
+    expect(paymentText).toEqual(expect.arrayContaining([
+      "Banque Misr",
+      "اوتوين ايجنسي outwin agency",
+      "2630555000003258",
+      "EG540002026302630555000003258",
+      "omarelgeme@instapay",
+      "01151993391",
+      "01029752463",
+      "في مقر Outwin Studio",
+    ]));
+    expect(INVOICE_PAYMENT_INSTRUCTIONS).toHaveLength(4);
+    expect(INVOICE_PAYMENT_CLOSING).toContain("شكراً لاختياركم Outwin Studio");
+    expect(INVOICE_PAYMENT_POWERED_BY).toBe("Powered by Outwin Agency");
   });
 });

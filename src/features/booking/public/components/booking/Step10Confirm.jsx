@@ -10,6 +10,7 @@ import { CUSTOM_SETUP_ADDONS } from "@/lib/booking/custom-setup-addons";
 import { getPhotographerPriceKey } from "@/lib/booking/session-price-mapping";
 import { EDITING_TYPES, getEditingPriceKeys } from "@/lib/booking/editing-catalog";
 import { getSetupCode } from "@/lib/booking/setup-catalog";
+import { getBookingSetupLabel } from "@/lib/booking/setup-options";
 import { formatSlotRange12h } from "@/lib/booking/formatters/format-time";
 import useSpace from "@/features/studio-admin/hooks/use-space";
 import useSetups from "@/features/studio-admin/hooks/useSetups";
@@ -79,7 +80,7 @@ export function Step10Confirm({ form, setField, errors }) {
     remote_gov: "محافظة بعيدة",
   };
 
-  const setupLabel = getSetupCode(setups, form.setup) || form.setup || "—";
+  const setupLabel = getBookingSetupLabel(form.setup) || getSetupCode(setups, form.setup) || form.setup || "—";
   const confirmationMethodText = confirmationMethodLabel(form.confirmation_method);
   const serviceKey = services.find((service) => service.id === form.service)?.service_key ?? form.service;
   const sessionName = enrichSessionsWithPrices(

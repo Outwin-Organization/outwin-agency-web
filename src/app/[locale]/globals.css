@@ -463,7 +463,8 @@ option,
   body,
   html {
     width: 210mm !important;
-    height: 297mm !important;
+    height: auto !important;
+    min-height: 0 !important;
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
@@ -478,11 +479,84 @@ option,
     display: none !important;
   }
 
-  /* الحفاظ على الفاصل بين الصفحة الأولى والثانية بدقة A4 */
   #printable-invoice>div {
     box-shadow: none !important;
     margin: 0 !important;
-    page-break-after: always;
-    break-after: page;
+  }
+
+  #printable-invoice .invoice-terms-page {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 22px !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  #printable-invoice .invoice-first-page {
+    height: auto !important;
+    min-height: 0 !important;
+    page-break-after: always !important;
+    break-after: page !important;
+  }
+
+  #printable-invoice .terms-and-conditions-container {
+    padding: 10px !important;
+    font-size: 9px !important;
+    line-height: 1.35 !important;
+  }
+
+  #printable-invoice .invoice-terms-section {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  #printable-invoice .invoice-term {
+    margin-bottom: 5px !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  #printable-invoice .invoice-payment-section {
+    margin-top: 8px !important;
+    padding: 8px !important;
+    font-size: 8px !important;
+    line-height: 1.3 !important;
+  }
+
+  #printable-invoice .invoice-payment-card {
+    padding: 5px !important;
+  }
+
+  #printable-invoice .invoice-payment-instructions {
+    margin-top: 6px !important;
+    padding: 5px !important;
+  }
+
+  #printable-invoice .invoice-payment-instructions ul {
+    font-size: 7px !important;
+    line-height: 1.25 !important;
+  }
+
+  #printable-invoice .invoice-footer {
+    margin-top: 6px !important;
+    padding-top: 8px !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  #printable-invoice .invoice-footer-row {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  #printable-invoice .invoice-stamp {
+    width: 88px !important;
+    height: 88px !important;
+  }
+
+  #printable-invoice .invoice-footer-legal {
+    margin-top: 8px !important;
+    padding-bottom: 5px !important;
+    font-size: 7px !important;
   }
 }

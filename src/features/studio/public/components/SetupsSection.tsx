@@ -2,8 +2,8 @@
 
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import Image from "next/image";
-import { SETUPS } from "@/features/studio/data";
 import { X } from "lucide-react";
+import { SETUPS } from "@/features/studio/data";
 
 interface SetupItem {
   code: string;
@@ -18,8 +18,7 @@ export default function SetupsSection() {
   const pathname = usePathname();
 
   const currentSetupCode = searchParams.get("setup");
-
-  const selectedSetup = ((SETUPS as SetupItem[]).find((item) => item.code === currentSetupCode) || null);
+  const selectedSetup = (SETUPS as SetupItem[]).find((item) => item.code === currentSetupCode) || null;
 
   const handleOpenSetup = (code: string) => {
     const params = new URLSearchParams(searchParams.toString());

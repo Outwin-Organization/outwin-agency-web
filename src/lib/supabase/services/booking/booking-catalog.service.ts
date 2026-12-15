@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { normalizeServiceReference } from '@/lib/booking/session-catalog';
+import { getBookingSetupLabel } from '@/lib/booking/setup-options';
 import {
   isBookingRequirementsSnapshot,
   readBookingRequirementsSnapshot,
@@ -111,7 +112,7 @@ export async function hydrateBookingCatalogRows<T extends CatalogBooking>(
             priceConfigs,
             spaceLabel: space?.label,
             serviceLabel: service?.label,
-            setupLabel: setup?.label,
+            setupLabel: getBookingSetupLabel(row.setup_type) ? undefined : setup?.label,
           })
         : row.requirements_snapshot,
     };

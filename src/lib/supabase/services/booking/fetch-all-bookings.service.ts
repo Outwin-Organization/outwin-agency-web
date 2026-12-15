@@ -6,6 +6,23 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type BookingListRow = Booking;
 
+type BookingStatusRelation = NonNullable<Booking["booking_statuses"]>;
+type BookingRowWithStatusRelation = Omit<Booking, "booking_statuses"> & {
+  booking_statuses?: BookingStatusRelation | BookingStatusRelation[] | null;
+};
+
+export function normalizeBookingStatusRelation<
+  T extends { booking_statuses?: BookingStatusRelation | BookingStatusRelation[] | null },
+>(row: T): Omit<T, "booking_statuses"> & { booking_statuses: BookingStatusRelation | null } {
+  const bookingStatuses = row.booking_statuses;
+  return {
+    ...row,
+    booking_statuses: Array.isArray(bookingStatuses)
+      ? bookingStatuses[0] ?? null
+      : bookingStatuses ?? null,
+  };
+}
+
 export default async function fetchAllBookings(
   supabase: SupabaseClient
 ): Promise<Booking[]> {
@@ -22,5 +39,8 @@ export default async function fetchAllBookings(
 
   if (error) throw error;
 
-  return hydrateBookingCatalogRows(supabase, (data ?? []) as Booking[]);
+  const bookings = (data ?? []).map((row) =>
+    normalizeBookingStatusRelation(row as BookingRowWithStatusRelation)
+  );
+  return hydrateBookingCatalogRows(supabase, bookings);
 }
