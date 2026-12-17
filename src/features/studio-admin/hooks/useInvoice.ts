@@ -245,7 +245,8 @@ export function useInvoice(id: string) {
       };
     },
     enabled: Boolean(id),
-    refetchOnMount: "always",
+    retry: 1,
+    staleTime: 30_000,
   });
 
   const updateMutation = useMutation({
@@ -321,6 +322,8 @@ export function useInvoice(id: string) {
   return {
     invoice: invoiceQuery.data,
     isLoading: invoiceQuery.isLoading,
+    isError: invoiceQuery.isError,
+    refetchInvoice: invoiceQuery.refetch,
     updateInvoice: updateMutation.mutate,
     isUpdating: updateMutation.isPending,
     saveDraft: saveDraftMutation.mutateAsync,

@@ -71,6 +71,13 @@ export function formatInvoiceSetupDisplay(setup: string | null | undefined): str
     .trim();
 }
 
+export function invoiceSetupDisplay(
+  booking?: Pick<NonNullable<InvoiceDetail["booking"]>, "setup_name" | "setup_type"> | null,
+  setupLabel?: string | null,
+): string {
+  return formatInvoiceSetupDisplay(setupLabel || booking?.setup_name || booking?.setup_type);
+}
+
 export function invoiceItemTitle(invoiceItem: InvoiceItem): string {
   const title = invoiceItem.item_name || invoiceItem.description;
   if (!title || UUID_REGEX.test(title.trim())) return "بند خدمة";

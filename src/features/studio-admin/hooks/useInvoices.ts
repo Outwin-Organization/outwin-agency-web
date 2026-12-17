@@ -41,6 +41,9 @@ export function useInvoices() {
   const invoicesQuery = useQuery({
     queryKey: INVOICES_QUERY_KEY,
     queryFn: fetchInvoicesAction,
+    retry: 2,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
   });
   const openMutation = useMutation({
     mutationFn: ({ ...input }: OpenInvoicePreviewInput) => createInvoiceDraftAction(input),
@@ -68,6 +71,8 @@ export function useInvoices() {
   return {
     invoices: invoicesQuery.data ?? [],
     isLoading: invoicesQuery.isLoading,
+    isError: invoicesQuery.isError,
+    refetchInvoices: invoicesQuery.refetch,
     openInvoice: openMutation.mutate,
     openInvoiceAsync: openMutation.mutateAsync,
     isOpeningInvoice: openMutation.isPending,

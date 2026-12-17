@@ -473,7 +473,7 @@ export function BookingDetailModal({ bookingId, onClose }: BookingDetailModalPro
   const { services } = useService();
   const { setups } = useSetups();
   const { canManageStudio: canManageBooking } = useCurrentProfile();
-  const { data: detail, isLoading, isError, refetch } = useBookingDetail(bookingId);
+  const { data: detail, isLoading, isError, error, refetch } = useBookingDetail(bookingId);
 
   useEffect(() => {
     if (detail) {
@@ -634,7 +634,14 @@ export function BookingDetailModal({ bookingId, onClose }: BookingDetailModalPro
         <div className="flex-1 overflow-y-auto studio-scrollbar pb-28">
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-16 text-studio-on-surface-variant gap-3"><span className="material-symbols-outlined text-4xl animate-spin opacity-50">progress_activity</span><p className="font-studio-body-md text-studio-body-md">جار جلب تفاصيل الحجز...</p></div>
-          ) : isError || !detail || !editValues ? (
+          ) : isError ? (
+            <div role="alert" className="flex flex-col items-center justify-center py-16 text-studio-on-surface-variant gap-3">
+              <span className="material-symbols-outlined text-4xl opacity-40">error</span>
+              <p className="font-studio-body-md text-studio-body-md">تعذر تحميل تفاصيل الحجز. تحقق من الاتصال وحاول مرة أخرى.</p>
+              {error instanceof Error && <p className="max-w-xl text-center text-xs opacity-70" dir="auto">{error.message}</p>}
+              <button type="button" onClick={() => refetch()} className="rounded-xl border border-studio-outline-variant px-4 py-2 text-sm text-studio-on-surface hover:bg-studio-surface-container-high">إعادة المحاولة</button>
+            </div>
+          ) : !detail || !editValues ? (
             <div className="flex flex-col items-center justify-center py-16 text-studio-on-surface-variant gap-3"><span className="material-symbols-outlined text-4xl opacity-40">search_off</span><p className="font-studio-body-md text-studio-body-md">لم يتم العثور على تفاصيل الحجز.</p></div>
           ) : (
             <div className="p-6 space-y-6" data-testid="booking-detail-dynamic-fields">

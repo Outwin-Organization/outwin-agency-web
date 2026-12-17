@@ -3,16 +3,14 @@ import { motion, type HTMLMotionProps } from "framer-motion";
 
 type BoxProps = HTMLMotionProps<"article"> & {
   title?: string;
-  key?: string;
   top?: string;
   highlight?: string;
   description?: string;
 };
 
-const Box = ({ className = "", top, title, highlight, description, key, ...motionProps }: BoxProps) => {
+const Box = ({ className = "", top, title, highlight, description, ...motionProps }: BoxProps) => {
   return (
     <motion.article
-      key={key}
       {...motionProps}
       className={`project-feature group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#45B7BA]/20 bg-[#032131]/30 p-6 shadow-md backdrop-blur-xl transition-colors duration-500 hover:border-[#45B7BA]/60 hover:bg-[#032131]/70 ${className}`}
     >

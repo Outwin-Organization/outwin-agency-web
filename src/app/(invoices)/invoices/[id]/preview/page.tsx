@@ -26,7 +26,7 @@ export default function InvoicePreviewPage({
     const { id } = use(params)
     const router = useRouter();
     const { canManageStudio } = useCurrentProfile();
-    const { invoice, isLoading, } = useInvoice(id);
+    const { invoice, isLoading, isError, refetchInvoice } = useInvoice(id);
     const { openInvoice, isOpeningInvoice } = useInvoices();
     const regenerationStarted = useRef<string | null>(null);
 
@@ -60,6 +60,30 @@ export default function InvoicePreviewPage({
             amount: invoice.total_amount,
         });
     }, [invoice, openInvoice, canManageStudio]);
+
+    if (isError && !invoice) {
+        return (
+            <main className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#03111b] px-6 text-center text-white">
+                <p role="alert">تعذر تحميل الفاتورة. تحقق من صلاحية الوصول والاتصال ثم حاول مرة أخرى.</p>
+                <div className="flex gap-3">
+                    <button
+                        type="button"
+                        onClick={() => refetchInvoice()}
+                        className="rounded-xl border border-white/20 px-4 py-2 text-sm hover:bg-white/10"
+                    >
+                        إعادة المحاولة
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => router.push("/invoices")}
+                        className="rounded-xl border border-white/20 px-4 py-2 text-sm hover:bg-white/10"
+                    >
+                        العودة للفواتير
+                    </button>
+                </div>
+            </main>
+        );
+    }
 
     if (isLoading || isOpeningInvoice || !invoice) {
         return (

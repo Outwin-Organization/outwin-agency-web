@@ -1,30 +1,32 @@
 ﻿"use client";
 
 import { SelectCard, StepHeading, FieldError } from "./BookingShared";
-import { SETUPS } from "@/features/studio/data";
+import { BOOKING_SETUP_OPTIONS } from "@/lib/booking/setup-options";
 import useSetups from "@/features/studio-admin/hooks/useSetups";
 
 export function Step3Setup({ form, setField, errors }) {
-  const { setups = [] } = useSetups();
-  const catalogOptions = SETUPS.map((setup) => {
+  const { setups = [], isLoading, isError } = useSetups();
+  const catalogOptions = BOOKING_SETUP_OPTIONS.flatMap((setup) => {
     const catalogSetup = setups.find((item) => item.setup_key === setup.code);
-    return {
+    if (catalogSetup?.is_client_visible === false) return [];
+
+    return [{
       ...setup,
       id: setup.code,
       value: setup.code,
+      name: catalogSetup?.setup_name_en?.trim() || setup.name,
       description: catalogSetup?.description,
-      thumbnail_url: catalogSetup?.thumbnail_url,
-    };
+      thumbnail_url: setup.image,
+    }];
   });
   const customSetup = setups.find((setup) => setup.setup_key === "custom");
   const options = [...catalogOptions, {
-    id: "custom",
+    id: customSetup?.id || "custom",
     code: "custom",
     name: customSetup?.setup_name_ar || "سيت أب مخصص",
     value: "custom",
-    icon: SETUPS[0].icon,
     description: customSetup?.description,
-    thumbnail_url: customSetup?.thumbnail_url,
+    thumbnail_url: "/assets/setups/custom-setup.webp",
   }];
   const selectedOption = options.find((setup) => setup.value === form.setup) || null;
 
@@ -34,8 +36,10 @@ export function Step3Setup({ form, setField, errors }) {
         step={4}
         total={11}
         title="اختار شكل السيت أب اللي يعجبك"
-        subtitle="اختار الكود والاسم المناسبين لجلسة التصوير"
+        subtitle="اختار الإعداد المناسب لجلسة التصوير"
       />
+      {isLoading && <p className="mb-4 text-sm text-white/60">جاري تحميل خيارات السيت أب...</p>}
+      {isError && <p role="alert" className="mb-4 text-sm text-red-300">تعذر تحميل خيارات السيت أب. برجاء المحاولة مرة أخرى.</p>}
       <div id="setup" tabIndex={-1} className="grid grid-cols-1 sm:grid-cols-2 gap-4 outline-none">
         {options.map((setup) => {
           return (
@@ -47,12 +51,12 @@ export function Step3Setup({ form, setField, errors }) {
               aria-pressed={selectedOption?.id === setup.id}
             >
               <div className="space-y-3">
-                <div className="aspect-[16/9] overflow-hidden rounded-xl border border-white/10 bg-[#10212b]">
+                <div className="aspect-[4/5] overflow-hidden rounded-xl border border-white/10 bg-[#10212b]">
                   {setup.thumbnail_url ? (
                     <img
                       src={setup.thumbnail_url}
                       alt={setup.name}
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-contain"
                       loading="lazy"
                     />
                   ) : (
@@ -63,7 +67,9 @@ export function Step3Setup({ form, setField, errors }) {
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <h3 className="text-sm font-bold text-white">{setup.name}</h3>
-                  <span className="shrink-0 rounded bg-white/10 px-2 py-1 font-mono text-xs text-[var(--color-accent)]">{setup.code}</span>
+                  {setup.code !== "custom" && (
+                    <span className="shrink-0 rounded bg-white/10 px-2 py-1 font-mono text-xs text-[var(--color-accent)]">{setup.code}</span>
+                  )}
                 </div>
                 {setup.description && <p className="text-xs leading-relaxed text-white/50">{setup.description}</p>}
               </div>

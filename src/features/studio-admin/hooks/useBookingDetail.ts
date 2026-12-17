@@ -11,5 +11,7 @@ export default function useBookingDetail(id: string | null) {
     queryKey: bookingDetailQueryKey(id),
     queryFn: () => fetchBookingDetailAction(id as string),
     enabled: Boolean(id),
+    retry: 1,
+    staleTime: 30_000,
   });
 }

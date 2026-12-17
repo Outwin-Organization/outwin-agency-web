@@ -6,6 +6,7 @@ import type { InvoiceDetail } from "@/features/studio-admin/hooks/useInvoice";
 import { invoiceCompanyConfig } from "@/lib/studio-admin/invoice-company-config";
 import { getInvoiceLocationDetails } from "@/lib/studio-admin/invoice-location-display";
 import {
+  invoiceSetupDisplay,
   invoiceItemTitle,
   invoiceItemUnit,
   invoiceItemUnitPrice,
@@ -21,7 +22,6 @@ import {
   buildBookingRequirementsSummary,
   readBookingRequirementsSnapshot,
 } from "@/lib/booking/requirements-snapshot";
-import { getSessionName } from "@/lib/booking/session-catalog";
 import { getBookingStatusConfig } from "@/lib/studio-admin/booking-status";
 
 const siteFontPath = "/ClashDisplay_Complete/ClashDisplay_Complete/Fonts/WEB/fonts";
@@ -237,11 +237,6 @@ function statusText(status?: string) {
 }
 
 
-function sessionText(invoice: InvoiceDetail) {
-  return (invoice.booking ? readBookingRequirementsSnapshot(invoice.booking)?.session.label : null)
-    || getSessionName(invoice?.booking?.session_key) || "-";
-}
-
 function quantityText(quantity: number) {
   return Number.isInteger(quantity) ? String(quantity) : quantity.toFixed(0);
 }
@@ -426,7 +421,9 @@ function InvoiceDocument({ invoice }: { invoice: InvoiceDetail }) {
   const bookingSummary = invoice.booking
     ? buildBookingRequirementsSummary(readBookingRequirementsSnapshot(invoice.booking))
     : null;
-  const locationDetails = getInvoiceLocationDetails(invoice.booking, bookingSummary?.setupLabel);
+  const setupName = invoiceSetupDisplay(invoice.booking, bookingSummary?.setupLabel);
+  const serviceLabel = bookingSummary?.lines.find((line) => line.key === "service")?.value;
+  const locationDetails = getInvoiceLocationDetails(invoice.booking, serviceLabel);
 
   return (
     <Document title={invoice?.invoice_number || "Invoice"} author={invoiceCompanyConfig?.englishName || "Outwin"} language="ar">
@@ -462,9 +459,9 @@ function InvoiceDocument({ invoice }: { invoice: InvoiceDetail }) {
             <InfoCell label="تاريخ الجلسة" value={bookingDate(invoice)} />
           </View>
           <View style={styles.sectionHalf}>
-            <InfoCell label="الاسم" value={locationDetails.name} />
-            {locationDetails.type ? <InfoCell label="النوع" value={locationDetails.type} /> : null}
-            <InfoCell label="الباقة المختارة" value={sessionText(invoice)} />
+            <InfoCell label="المساحة" value={locationDetails.space} />
+            <InfoCell label="الخدمة" value={locationDetails.service} />
+            <InfoCell label="السيت أب" value={setupName || "-"} />
             <InfoCell label="حالة الحجز" value={bookingStatus.label} />
           </View >
         </View >

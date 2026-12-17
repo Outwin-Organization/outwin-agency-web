@@ -6,7 +6,7 @@ import {
 import { invoiceCompanyConfig } from "@/lib/studio-admin/invoice-company-config";
 import { getInvoiceLocationDetails } from "@/lib/studio-admin/invoice-location-display";
 import {
-  formatInvoiceSetupDisplay,
+  invoiceSetupDisplay,
   invoiceItemTitle,
   invoiceItemUnit,
   invoiceItemUnitPrice,
@@ -100,13 +100,20 @@ export function InvoicePrintTemplate({
   const summary = invoice?.booking
     ? buildBookingRequirementsSummary(readBookingRequirementsSnapshot(invoice.booking))
     : null;
-  const sessionName = summary?.sessionLabel ?? "-";
-  const setupName = formatInvoiceSetupDisplay(summary?.setupLabel);
-  const locationDetails = getInvoiceLocationDetails(invoice?.booking, summary?.setupLabel);
+  const setupName = invoiceSetupDisplay(invoice?.booking, summary?.setupLabel);
+  const serviceLabel = summary?.lines.find((line) => line.key === "service")?.value;
+  const locationDetails = getInvoiceLocationDetails(invoice?.booking, serviceLabel);
   const bookingStatus = getBookingStatusConfig(invoice?.booking?.booking_statuses?.status_key ?? "pending");
   const bookingTime = invoice?.booking?.time_slot_start && invoice?.booking?.time_slot_end
     ? `${invoice.booking.time_slot_start} - ${invoice.booking.time_slot_end}`
     : "-";
+  const printDateParts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Cairo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const printDate = `${printDateParts.find((part) => part.type === "year")?.value}-${printDateParts.find((part) => part.type === "month")?.value}-${printDateParts.find((part) => part.type === "day")?.value}`;
   const confirmedAt = invoice?.booking?.booking_statuses?.status_key === "confirmed" && invoice?.booking?.updated_at
     ? new Date(invoice.booking.updated_at)
     : null;
@@ -204,10 +211,10 @@ export function InvoicePrintTemplate({
             </div>
             <div className="min-h-[50px] rounded-xl bg-[#112d3d] p-[10px] text-right">
               <span className="block text-[9px] font-bold text-[#cbe6fc]">
-                تاريخ الفاتورة
+                تاريخ الطباعة
               </span>
               <span className="mt-[4px] block text-[11px] font-bold text-white">
-                {invoice?.booking?.booking_date || "-"}
+                {printDate}
               </span>
             </div>
             <div className="min-h-[50px] rounded-xl bg-[#112d3d] p-[10px] text-right">
@@ -232,44 +239,6 @@ export function InvoicePrintTemplate({
           </div>
 
           <div className="dir-rtl mb-3.5 grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-2">
-              <div className="rounded-lg border border-[#d7e2ea] bg-white p-2.5 text-right">
-                <span className="block text-[9px] text-[#5b6c78]">الاسم</span>
-                <span className="mt-0.5 block text-[11px] font-bold text-[#102433]">
-                  {locationDetails.name}
-                </span>
-              </div>
-              {locationDetails.type ? (
-                <div className="rounded-lg border border-[#d7e2ea] bg-white p-2.5 text-right">
-                  <span className="block text-[9px] text-[#5b6c78]">النوع</span>
-                  <span className="mt-0.5 block text-[11px] font-bold text-[#102433]">
-                    {locationDetails.type}
-                  </span>
-                </div>
-              ) : null}
-              <div className="rounded-lg border border-[#d7e2ea] bg-white p-2.5 text-right">
-                <span className="block text-[9px] text-[#5b6c78]">
-                  الباقة المختارة
-                </span>
-                <span className="mt-0.5 block text-[11px] font-bold text-[#102433]">
-                  {sessionName}
-                </span>
-                {setupName ? (
-                  <span className="mt-1 block text-[9px] text-[#5b6c78]">
-                    السيت أب: {setupName}
-                  </span>
-                ) : null}
-              </div>
-              <div className="rounded-lg border border-[#d7e2ea] bg-white p-2.5 text-right">
-                <span className="block text-[9px] text-[#5b6c78]">
-                  الموعد
-                </span>
-                <span className="mt-0.5 block text-[11px] font-bold text-[#102433]">
-                  {bookingTime}
-                </span>
-              </div>
-            </div>
-
             <div className="flex flex-col gap-2">
               <div className="rounded-lg border border-[#d7e2ea] bg-white p-2.5 text-right">
                 <span className="block text-[9px] text-[#5b6c78]">
@@ -301,6 +270,39 @@ export function InvoicePrintTemplate({
                 </span>
                 <span className="mt-0.5 block text-[11px] font-bold text-[#102433]">
                   {invoice?.booking?.booking_date || "-"}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <div className="rounded-lg border border-[#d7e2ea] bg-white p-2.5 text-right">
+                <span className="block text-[9px] text-[#5b6c78]">
+                  المساحة
+                </span>
+                <span className="mt-0.5 block text-[11px] font-bold text-[#102433]">
+                  {locationDetails.space}
+                </span>
+              </div>
+              <div className="rounded-lg border border-[#d7e2ea] bg-white p-2.5 text-right">
+                <span className="block text-[9px] text-[#5b6c78]">الخدمة</span>
+                <span className="mt-0.5 block text-[11px] font-bold text-[#102433]">
+                  {locationDetails.service}
+                </span>
+              </div>
+              <div className="rounded-lg border border-[#d7e2ea] bg-white p-2.5 text-right">
+                <span className="block text-[9px] text-[#5b6c78]">
+                  السيت أب
+                </span>
+                <span className="mt-0.5 block text-[11px] font-bold text-[#102433]">
+                  {setupName || "-"}
+                </span>
+              </div>
+              <div className="rounded-lg border border-[#d7e2ea] bg-white p-2.5 text-right">
+                <span className="block text-[9px] text-[#5b6c78]">
+                  الموعد
+                </span>
+                <span className="mt-0.5 block text-[11px] font-bold text-[#102433]">
+                  {bookingTime}
                 </span>
               </div>
             </div>

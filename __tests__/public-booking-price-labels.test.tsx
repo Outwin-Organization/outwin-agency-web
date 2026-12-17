@@ -51,10 +51,23 @@ describe('public booking editable price labels', () => {
     } as ReturnType<typeof usePriceConfigs>);
   });
 
-  it('shows a renamed custom add-on while retaining the stable selected field', () => {
+  it('moves teleprompter from custom setup details to general add-ons', () => {
+    const setCustomSetupField = jest.fn();
+    const { unmount } = render(<Step4CustomSetup form={form} setField={setCustomSetupField} />);
+    expect(screen.queryByText('اسم الملقن المحدث')).not.toBeInTheDocument();
+    unmount();
+
+    const setAddonField = jest.fn();
+    render(<Step9Addons form={form} setField={setAddonField} errors={{}} />);
+    fireEvent.click(screen.getByText('اسم الملقن المحدث'));
+    expect(setCustomSetupField).not.toHaveBeenCalled();
+    expect(setAddonField).toHaveBeenCalledWith('custom_teleprompter', false);
+  });
+
+  it('shows a renamed custom add-on while retaining its stable selected field', () => {
     const setField = jest.fn();
     render(<Step4CustomSetup form={form} setField={setField} />);
-    fireEvent.click(screen.getByText('اسم الملقن المحدث'));
+    fireEvent.click(screen.getByText('ميكروفون إضافي (Podcast Mic)'));
     expect(setField).toHaveBeenCalledWith('custom_teleprompter', false);
   });
 
