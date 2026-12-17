@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/routing";
 import logger from "@/lib/utils/logger";
 
 export default function Error({
@@ -39,7 +39,7 @@ export default function Error({
             Try again
           </button>
           <Link
-            href="/public"
+            href="/"
             className="px-6 py-3 bg-dark-teal text-white font-semibold rounded-lg hover:bg-dark-teal-light transition-colors border border-accent/30"
           >
             Go home

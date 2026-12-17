@@ -2,6 +2,7 @@
 
 import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { createPublicBookingAction, updateBookingAction, type UpdateBookingActionInput } from "@/features/studio-admin/actions/booking";
 import { deleteStudioBookingAction } from "@/features/studio-admin/actions/studio-mutations.actions";
 import fetchAllBookings from "@/lib/supabase/services/booking/fetch-all-bookings.service";
@@ -19,13 +20,12 @@ function safeToastMessage(error: Error, fallback: string) {
 
 function useBooking() {
     const queryClient = useQueryClient();
-    const supabase = createClient();
+    const supabase = useMemo(() => createClient(), []);
 
     const bookingsQuery = useQuery({
         queryKey: BOOKINGS_QUERY_KEY,
         queryFn: () => fetchAllBookings(supabase),
-        refetchOnMount: "always",
-        refetchOnWindowFocus: true,
+        staleTime: 30_000,
     });
 
     const invalidateBookings = () => {

@@ -5,9 +5,17 @@ import { StepHeading, Hint, FieldError } from "./BookingShared";
 import { RAW_MEDIA_DELIVERY_OPTIONS } from "@/lib/booking/raw-media-delivery";
 import usePriceConfigs from "@/features/studio-admin/hooks/usePriceConfigs";
 import { EDITING_TYPES } from "@/lib/booking/editing-catalog";
+import { CUSTOM_SETUP_ADDONS, customSetupAddonPriceLabel } from "@/lib/booking/custom-setup-addons";
 
 export function Step9Addons({ form, setField, errors }) {
   const { priceConfigs = [], isLoading: isPricesLoading } = usePriceConfigs();
+  const teleprompterAddon = CUSTOM_SETUP_ADDONS.find((addon) => addon.field === "custom_teleprompter");
+  const teleprompterLabel = priceConfigs.find(
+    (config) => config.key === teleprompterAddon?.priceKey && (config.is_active ?? true)
+  )?.name_ar ?? teleprompterAddon?.label;
+  const teleprompterPrice = teleprompterAddon
+    ? customSetupAddonPriceLabel(priceConfigs, teleprompterAddon)
+    : null;
 
   // Get price for editing type
   const getEditingPrice = (priceKey) => {
@@ -22,6 +30,19 @@ export function Step9Addons({ form, setField, errors }) {
         title="خدمات إضافية (Add-Ons)"
         subtitle="اختر ما يناسبك من خدمات إضافية"
       />
+
+      {teleprompterAddon && (
+        <div className="mb-6 rounded-2xl border border-white/8 bg-white/3 p-4">
+          <CheckRow
+            id="custom_teleprompter"
+            label={teleprompterLabel}
+            hint="شاشة تساعدك تقرأ السكريبت أثناء التصوير مباشرة من أمام الكاميرا"
+            checked={form.custom_teleprompter}
+            onChange={(value) => setField("custom_teleprompter", value)}
+            meta={teleprompterPrice}
+          />
+        </div>
+      )}
 
       {/* Editing question */}
       <div className="mb-6">

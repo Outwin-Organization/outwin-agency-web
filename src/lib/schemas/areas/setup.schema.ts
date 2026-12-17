@@ -7,7 +7,7 @@ export const SetupSchema = z.object({
     setup_name_ar: requiredStringValidator(),
     setup_name_en: requiredStringValidator(),
     description: z.string().nullable(),
-    thumbnail_url: z.string().url().nullable().optional(),
+    thumbnail_url: z.union([z.string().url(), z.string().regex(/^\/(?!\/)/)]).nullable().optional(),
     is_client_visible: z.boolean().optional(),
     display_order: z.number().int().nonnegative().optional(),
     session_keys: z.array(z.string()).nullable().optional(),

@@ -79,17 +79,6 @@ export function Step4CustomSetup({ form, setField }) {
         <div className="border-t border-white/8" />
 
         <CheckRow
-          id="custom_teleprompter"
-          label={addonLabels.custom_teleprompter}
-          hint="شاشة تساعدك تقرأ السكريبت أثناء التصوير مباشرة من أمام الكاميرا"
-          checked={form.custom_teleprompter}
-          onChange={(value) => setField("custom_teleprompter", value)}
-          meta={addonPrices.custom_teleprompter}
-        />
-
-        <div className="border-t border-white/8" />
-
-        <CheckRow
           id="custom_gimbal"
           label={addonLabels.custom_gimbal}
           hint="لو عايز لقطات بها حركة كاميرا سلسة بدل اللقطات الثابتة"

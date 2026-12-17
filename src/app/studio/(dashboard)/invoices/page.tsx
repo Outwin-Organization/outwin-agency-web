@@ -206,7 +206,7 @@ function InvoiceSearch() {
 }
 
 export default function InvoicesPage() {
-  const { invoices, isLoading } = useInvoices();
+  const { invoices, isLoading, isError, refetchInvoices } = useInvoices();
   const [paymentStatusFilter, setPaymentStatusFilter] = useState<string>(ALL_FILTER);
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -319,6 +319,17 @@ export default function InvoicesPage() {
               progress_activity
             </span>
             جارِ تحميل الفواتير...
+          </div>
+        ) : isError ? (
+          <div role="alert" className="flex flex-col items-center gap-3 px-6 py-16 text-center text-studio-on-surface-variant">
+            <p>تعذر تحميل الفواتير. تحقق من الاتصال وحاول مرة أخرى.</p>
+            <button
+              type="button"
+              onClick={() => refetchInvoices()}
+              className="rounded-xl border border-studio-outline-variant px-4 py-2 text-sm text-studio-on-surface transition-colors hover:border-studio-primary/50 hover:text-studio-primary"
+            >
+              إعادة المحاولة
+            </button>
           </div>
         ) : paginatedInvoices.length === 0 ? (
           <div className="px-6 py-16 text-center text-studio-on-surface-variant">

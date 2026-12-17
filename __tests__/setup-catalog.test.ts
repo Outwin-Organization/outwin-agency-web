@@ -1,4 +1,10 @@
-﻿import { findSetupByReference, getSetupCode, getSetupDisplayName, setupMatchesSession } from "@/lib/booking/setup-catalog";
+﻿import {
+  findSetupByReference,
+  getSetupCode,
+  getSetupDisplayName,
+  setupMatchesSession,
+} from "@/lib/booking/setup-catalog";
+import { SetupSchema } from "@/lib/schemas/areas/setup.schema";
 
 const setups = [
   {
@@ -29,6 +35,11 @@ describe("setup catalog helpers", () => {
   it("resolves setup by id or code", () => {
     expect(findSetupByReference(setups, "7d79d98e-95cb-4b85-9750-1f53f9b2c4c0")?.setup_key).toBe("ST-01");
     expect(findSetupByReference(setups, "ST-01")?.id).toBe("7d79d98e-95cb-4b85-9750-1f53f9b2c4c0");
+  });
+
+  it("accepts local image paths for setup thumbnails", () => {
+    expect(SetupSchema.parse({ ...setups[0], thumbnail_url: "/assets/setups/royale.webp" }).thumbnail_url)
+      .toBe("/assets/setups/royale.webp");
   });
 
   it("formats setup display with code", () => {

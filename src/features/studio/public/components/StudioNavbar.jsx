@@ -22,7 +22,7 @@ export default function StudioNavbar() {
         dir="rtl"
       >
         {/* Logo Section */}
-        <Link href="/studio" aria-label="Studio home" className="flex items-center gap-2">
+        <ILink href="/" locale="ar" aria-label="Outwin home" className="flex items-center gap-2">
           <Image
             src="/assets/main-studio-logo.png"
             alt="Outwin Logo"
@@ -34,7 +34,7 @@ export default function StudioNavbar() {
           <span className="hidden text-[11px] font-bold text-[#45B7BA] bg-[#45B7BA]/10 border border-[#45B7BA]/20 px-2 py-0.5 rounded-full">
             STUDIO
           </span>
-        </Link>
+        </ILink>
 
         {/* Links */}
         <div className="hidden md:flex items-center gap-2">
@@ -67,7 +67,8 @@ export default function StudioNavbar() {
         {/* Links & CTA */}
         <div className="flex items-center gap-3">
           <ILink
-            href="/src/features/studio/public"
+            href="/"
+            locale="ar"
             className="
               block text-[13px] font-semibold tracking-wide py-2 px-5 rounded-full
               text-[#45B7BA] border border-[#45B7BA]/30 hover:bg-[#45B7BA]/10 hover:border-[#45B7BA]/60

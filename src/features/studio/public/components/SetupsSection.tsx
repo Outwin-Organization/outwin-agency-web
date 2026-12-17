@@ -59,11 +59,20 @@ export default function SetupsSection() {
               className="group relative overflow-hidden rounded-2xl border border-[#45B7BA]/10 bg-white/5 hover:border-[#45B7BA]/40 hover:bg-[#45B7BA]/5 transition-all duration-300 hover:-translate-y-1 cursor-pointer text-start w-full"
               style={{ boxShadow: "0 4px 20px rgba(0,0,0,.3)" }}
             >
-              {/* Image placeholder */}
               <div className="aspect-square flex items-center justify-center bg-black/20 relative overflow-hidden">
-                <Icon className="w-8 h-8 text-[#45B7BA]/30 group-hover:text-[#45B7BA]/70 transition-colors duration-300" />
+                {setup.image ? (
+                  <Image
+                    src={setup.image}
+                    alt={setup.name}
+                    fill
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                    unoptimized
+                  />
+                ) : (
+                  <Icon className="w-8 h-8 text-[#45B7BA]/30 group-hover:text-[#45B7BA]/70 transition-colors duration-300" />
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                {/* Setup code badge */}
                 <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-[#45B7BA]/20 border border-[#45B7BA]/30 text-[#45B7BA] text-[10px] font-bold tracking-wider">
                   {setup.code}
                 </div>

@@ -12,12 +12,12 @@ const mockInvoice = {
 };
 
 jest.mock('@/lib/download-invoice', () => ({ downloadInvoiceAsPdf: jest.fn() }));
-jest.mock('next/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
+jest.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('@/features/auth/hooks/useCurrentProfile', () => ({
   useCurrentProfile: () => ({ canManageStudio: mockCanManageStudio }),
 }));
 jest.mock('@/features/studio-admin/hooks/useInvoice', () => ({
-  useInvoice: () => ({ invoice: mockInvoice, isLoading: false }),
+  useInvoice: () => ({ invoice: mockInvoice, isLoading: false, isError: false, refetchInvoice: jest.fn() }),
 }));
 jest.mock('@/features/studio-admin/hooks/useInvoices', () => ({
   useInvoices: () => ({ openInvoice: mockOpenInvoice, isOpeningInvoice: false }),

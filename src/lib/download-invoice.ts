@@ -71,11 +71,13 @@ export async function printInvoicePdf(
         await new Promise<void>((resolve, reject) => {
             let settled = false;
             let loadTimeout = 0;
+            let printFallbackTimeout = 0;
 
             const fail = (error: Error) => {
                 if (settled) return;
                 settled = true;
                 window.clearTimeout(loadTimeout);
+                window.clearTimeout(printFallbackTimeout);
                 releaseObjectUrl();
                 printWindow.close();
                 reject(error);
@@ -85,40 +87,44 @@ export async function printInvoicePdf(
                 if (settled) return;
                 settled = true;
                 window.clearTimeout(loadTimeout);
+                window.clearTimeout(printFallbackTimeout);
                 resolve();
             };
 
-            printWindow.addEventListener(
-                "load",
-                () => {
-                    window.clearTimeout(loadTimeout);
-                    try {
-                        printWindow.addEventListener(
-                            "afterprint",
-                            () => {
-                                releaseObjectUrl();
-                                printWindow.close();
-                            },
-                            { once: true },
-                        );
-                        printWindow.addEventListener(
-                            "pagehide",
-                            releaseObjectUrl,
-                            { once: true },
-                        );
-                        printWindow.focus();
-                        printWindow.print();
-                        finish();
-                    } catch (error) {
-                        fail(
-                            error instanceof Error
-                                ? error
-                                : new Error(String(error)),
-                        );
-                    }
-                },
-                { once: true },
-            );
+            const print = () => {
+                if (settled) return;
+                if (printWindow.closed) {
+                    fail(new Error("The invoice print window was closed"));
+                    return;
+                }
+
+                try {
+                    printWindow.addEventListener(
+                        "afterprint",
+                        () => {
+                            releaseObjectUrl();
+                            printWindow.close();
+                        },
+                        { once: true },
+                    );
+                    printWindow.addEventListener(
+                        "pagehide",
+                        releaseObjectUrl,
+                        { once: true },
+                    );
+                    printWindow.focus();
+                    printWindow.print();
+                    finish();
+                } catch (error) {
+                    fail(
+                        error instanceof Error
+                            ? error
+                            : new Error(String(error)),
+                    );
+                }
+            };
+
+            printWindow.addEventListener("load", print, { once: true });
 
             loadTimeout = window.setTimeout(
                 () => fail(new Error("Timed out loading invoice PDF for printing")),
@@ -126,6 +132,8 @@ export async function printInvoicePdf(
             );
 
             printWindow.location.replace(pdfObjectUrl);
+            // Chrome's built-in PDF viewer may not dispatch a load event for blob URLs.
+            printFallbackTimeout = window.setTimeout(print, 2_500);
         });
     } catch (error) {
         releaseObjectUrl();

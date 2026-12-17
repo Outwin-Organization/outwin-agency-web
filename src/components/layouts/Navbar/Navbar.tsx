@@ -45,7 +45,7 @@ const Navbar = () => {
         aria-label={t("ariaNavigation")}
       >
         {/* Logo Section */}
-        <Link href="/public" aria-label={t("ariaLogo")} className="flex items-center gap-2">
+        <Link href="/" aria-label={t("ariaLogo")} className="flex items-center gap-2">
           <span className="relative block h-10 w-30 shrink-0">
             <Image
               src="/1.png"
